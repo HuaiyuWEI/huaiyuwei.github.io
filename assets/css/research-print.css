@@ -1,0 +1,190 @@
+/* ==========================================================================
+   RESEARCH PAGE ON PAPER
+   Loaded by _pages/research.md with media="print", so it applies only when
+   the page is printed or saved as a PDF. Plain CSS, served as it is: it is
+   not part of the Sass build in _sass/.
+
+   Three US Letter pages (A4 works too): the first project with its figure
+   across the page, the second and third together, the fourth on its own.
+   A project is never split between two pages.
+   ========================================================================== */
+
+@page {
+  margin: 0.5in;
+}
+
+@media print {
+  /* the screen sizes are in em, so one size here sets the whole page */
+  html {
+    font-size: 9.5pt;
+  }
+
+  /* no room left for the menu bar and the footer, which are not printed */
+  body {
+    padding: 0;
+    color: #222;
+    line-height: 1.4;
+  }
+
+  #main {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    animation: none;
+  }
+
+  .archive {
+    float: none;
+    width: auto;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* the profile, the page title and the links between sections stay on screen */
+  .sidebar,
+  .page__title,
+  .research-overview {
+    display: none;
+  }
+
+  .archive a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /*
+     Header: name and position on the left, where to find more on the right.
+     Hidden on screen by its "hidden" attribute.
+     ====================================================================== */
+
+  .archive .research-print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 2em;
+    margin: 0 0 1em;
+    padding: 0 0 0.7em;
+    border-bottom: 1.5pt solid #316878;
+  }
+
+  .research-print-header p {
+    margin: 0;
+  }
+
+  .research-print-header__name {
+    font-size: 2em;
+    font-weight: bold;
+    line-height: 1.1;
+    color: #111;
+  }
+
+  .research-print-header__role {
+    padding-top: 0.3em;
+    color: #444;
+  }
+
+  .research-print-header__contact {
+    text-align: right;
+    white-space: nowrap;
+    color: #316878;
+  }
+
+  /* text shown on paper in place of a link that cannot be followed there */
+  .archive span.research-print-only {
+    display: inline;
+  }
+
+  .research-intro {
+    margin: 0 0 1em;
+    font-size: 1.15em;
+    line-height: 1.45;
+  }
+
+  /*
+     Projects
+     ====================================================================== */
+
+  .research-project {
+    margin: 1em 0 0;
+    padding: 0.9em 1.1em 1em;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .research-project h2 {
+    font-size: 1.35em;
+    color: #111;
+    break-after: avoid;
+  }
+
+  .research-project__lede {
+    margin-top: 0.5em;
+  }
+
+  .research-project > p,
+  .research-project > .research-papers {
+    margin-top: 0.8em;
+  }
+
+  .research-project > .research-figure {
+    margin-top: 1.3em;
+  }
+
+  /* the address is printed after the link, so the arrow goes */
+  .research-project .research-cta a::after {
+    content: none;
+  }
+
+  /* figures as wide as the text; a very tall one is scaled down, not cropped */
+  .research-figure img {
+    width: 100%;
+    max-height: 6in;
+    margin: 0;
+    object-fit: contain;
+    border-radius: 0;
+  }
+
+  /* captions run the width of the figure, without the screen's even line breaks */
+  .research-figure figcaption {
+    margin-top: 0.45em;
+    font-size: 0.85em;
+    line-height: 1.4;
+    color: #444;
+    text-wrap: pretty;
+  }
+
+  .research-figure figcaption a {
+    border-bottom: 0;
+  }
+
+  /* no grey panel, which most printers leave out: the teal bar marks the list */
+  .research-papers {
+    padding: 0 0 0 0.9em;
+    background: none;
+    border-radius: 0;
+  }
+
+  .research-papers h3 {
+    margin-bottom: 0.3em;
+    color: #444;
+  }
+
+  .research-papers li {
+    margin-top: 0.25em;
+    font-size: 0.85em;
+    line-height: 1.4;
+  }
+
+  /* Eddy parameterization has the longest list of papers: it goes beside the
+     figure, not under it, so that this project and the one before share a page */
+  #eddy-parameterization {
+    display: grid;
+    grid-template-columns: 3.5in 1fr;
+    column-gap: 0.3in;
+    align-items: start;
+  }
+
+  #eddy-parameterization > .research-project__header {
+    grid-column: 1 / -1;
+  }
+}

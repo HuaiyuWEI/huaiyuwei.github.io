@@ -18,7 +18,17 @@ sidebar:
 <!-- Layout classes are styled in _sass/_research.scss; the "On this page" list in the front matter appears in the sidebar on desktop.
 Overview cards: research-overview--text on the nav below shows text-only cards with one-line summaries. Remove that class to show the card images instead:
 images/thumb_*.jpg, 3:2 landscape, 1200x800 px recommended (600x400 at least), always shown whole. Linking a figure to itself opens it full size in a lightbox.
-Every block of a section, figures included, ends at the text measure (two thirds of the column), so text and figures share both edges. -->
+Every block of a section, figures included, ends at the text measure (two thirds of the column), so text and figures share both edges.
+Printing: assets/css/research-print.css lays the page out for paper. The block below is the printed header, hidden on screen; the stylesheet link sits inside it so that kramdown does not wrap it in a paragraph. -->
+
+<div class="research-print-header" hidden>
+  <link rel="stylesheet" href="/assets/css/research-print.css" media="print">
+  <div>
+    <p class="research-print-header__name">Huaiyu Wei</p>
+    <p class="research-print-header__role">Postdoctoral researcher in physical oceanography, Atmospheric and Oceanic Sciences, UCLA</p>
+  </div>
+  <p class="research-print-header__contact">huaiyuwei.github.io<br>hywei@atmos.ucla.edu</p>
+</div>
 
 <p class="research-intro">My research asks: <em>How do mesoscale eddies interact with seafloor topography, and how does this interaction modulate the ocean’s overturning circulation?</em> I approach it with theory, simulations, and machine learning.</p>
 
@@ -117,7 +127,7 @@ Every block of a section, figures included, ends at the text measure (two thirds
     <h2><span class="research-project__num">04</span> Reconstructing the meridional overturning circulation using machine learning</h2>
     <p class="research-project__lede">Observing arrays measure the meridional overturning circulation (MOC) at only a few Atlantic latitudes. We developed NeurMOC, a deep-learning reconstruction of MOC changes since 2003 from satellite observations. We find evidence of Atlantic MOC declines and, in the Southern Ocean, a strengthening mid-depth cell and a weakening abyssal cell.</p>
   </header>
-  <p class="research-cta"><a href="/neurmoc/">Explore the interactive <strong>NeurMOC</strong> viewer</a></p>
+  <p class="research-cta"><a href="/neurmoc/">Explore the interactive <strong>NeurMOC</strong> viewer</a><span class="research-print-only" hidden> at huaiyuwei.github.io/neurmoc</span></p>
   <figure class="research-figure">
     <a href="/images/global_moc_from_space.gif"><img src="/images/global_moc_from_space.gif" alt="Animated schematic: gravimetry, altimetry, and scatterometry satellites above a map of the global ocean conveyor; the ocean bottom pressure, sea surface height, and zonal wind speed they measure feed a neural network trained on CMIP6 simulations, whose output is remapped through EOFs into the Southern Ocean and Atlantic overturning streamfunctions" width="1600" height="900" loading="lazy"></a>
     <figcaption>Satellite measurements of ocean bottom pressure, sea surface height, and surface wind feed a neural network that reconstructs the overturning circulation. Ocean circulation map adapted from NASA.</figcaption>
