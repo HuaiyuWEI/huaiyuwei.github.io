@@ -64,6 +64,18 @@ $(document).ready(function(){
     $(".author__urls-wrapper button").toggleClass("open");
   });
 
+  // Tapping anywhere else closes the site menu and the profile links.
+  // "pointerdown" because iOS sends no click for a tap on plain text
+  $(document).on("pointerdown", function(e) {
+    var $links = $(".author__urls-wrapper button");
+    if (!$(e.target).closest("#site-nav").length && !$hlinks.hasClass("hidden")) {
+      $btn.trigger("click");
+    }
+    if (!$(e.target).closest(".author__urls-wrapper").length && $links.is(":visible") && $(".author__urls").is(":visible")) {
+      $links.trigger("click");
+    }
+  });
+
   // init smooth scroll, this needs to be slightly more than then fixed masthead height
   $("a").smoothScroll({offset: -65});
 
@@ -73,6 +85,11 @@ $(document).ready(function(){
   // Magnific-Popup options
   $(".image-popup").magnificPopup({
     type: 'image',
+    // On phones and tablets the lightbox could not show a figure larger than
+    // the screen: skip it, so the link opens the image itself, which zooms
+    disableOn: function() {
+      return !window.matchMedia("(hover: none), (max-width: 57.8124em)").matches;
+    },
     tLoading: 'Loading image #%curr%...',
     gallery: {
       enabled: true,

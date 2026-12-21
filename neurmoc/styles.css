@@ -729,6 +729,11 @@ button {
   .tab-option {
     flex: 0 0 auto;
   }
+  /* more tabs to the right (app.js): the last one in view fades out */
+  .tab-bar-options.has-more {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+            mask-image: linear-gradient(to right, #000 calc(100% - 44px), transparent);
+  }
 }
 
 @media (max-width: 800px) {
@@ -1294,6 +1299,11 @@ canvas {
 }
 
 @media (max-width: 520px) {
+  /* tab names without their icons, so that a third one shows */
+  .tab-option svg {
+    display: none;
+  }
+
   .hero-actions {
     display: grid;
     grid-template-columns: 1fr;

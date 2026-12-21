@@ -2950,6 +2950,27 @@ const TAB_NAMES = ["reconstruction", "attribution", "evolution", "animation", "m
 // Panels that live inside a tab, so a link to one can open its tab first.
 const TAB_OF_ANCHOR = { about: "about", cite: "about" };
 
+// Below 1024 px the strip scrolls sideways: its right edge fades while more
+// tabs lie beyond it, and the open tab is kept in view, also when a link or
+// the hero figure opened it.
+const tabStrip = document.querySelector(".tab-bar-options");
+
+function markTabOverflow() {
+  if (tabStrip) {
+    const beyond = tabStrip.scrollWidth - tabStrip.clientWidth - tabStrip.scrollLeft;
+    tabStrip.classList.toggle("has-more", beyond > 2);
+  }
+}
+
+function revealTab(button) {
+  if (tabStrip && button && tabStrip.scrollWidth > tabStrip.clientWidth) {
+    const strip = tabStrip.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    tabStrip.scrollLeft += (box.left + box.width / 2) - (strip.left + strip.width / 2);
+  }
+  markTabOverflow();
+}
+
 function setTab(name, options) {
   const target = TAB_NAMES.includes(name) ? name : "reconstruction";
   state.tab = target;
@@ -2966,6 +2987,7 @@ function setTab(name, options) {
       button.tabIndex = tab === target ? 0 : -1;
     }
   });
+  revealTab(document.getElementById(`tab-btn-${target}`));
   if (controls.productPanel) {
     controls.productPanel.hidden = target === "attribution" || target === "method" || target === "about";
   }
@@ -2989,6 +3011,10 @@ function bindTabs() {
   const bar = document.getElementById("tab-bar");
   if (!bar) {
     return;
+  }
+  if (tabStrip) {
+    tabStrip.addEventListener("scroll", markTabOverflow, { passive: true });
+    window.addEventListener("resize", markTabOverflow);
   }
   bar.addEventListener("click", (event) => {
     const button = event.target.closest("[data-tab]");

@@ -1,0 +1,125 @@
+/* ==========================================================================
+   PHONES AND TOUCH SCREENS
+   Loaded after the component files it adjusts. A mouse shows what can be
+   clicked by hovering over it; a finger cannot, so here it is drawn instead.
+
+   "screen" in every query keeps these rules out of print, where a sheet of
+   paper is as narrow as a small tablet (the Research page's print layout is
+   assets/css/research-print.css). The width is asked for as well as
+   "hover: none" because some Android phones report that they can hover.
+   ========================================================================== */
+
+@media screen and (hover: none), screen and (max-width: 57.8124em) {
+  /* Research cards, on the home page and at the top of the Research page: an
+     arrow at the right edge, the usual sign on a phone that a row opens
+     something. It points down where the card jumps further down the page */
+  .research-overview--text > a {
+    position: relative;
+    padding-right: 1.75em;
+  }
+
+  .research-overview--text > a::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 1.1em;
+    width: 0.55em;
+    height: 0.55em;
+    margin-top: -0.3em;
+    border: solid $research-accent;
+    border-width: 2px 2px 0 0;
+    -webkit-transform: rotate(45deg);
+            transform: rotate(45deg);
+  }
+
+  .research-overview--text > a[href^="#"]::after {
+    margin-top: -0.45em;
+    -webkit-transform: rotate(135deg);
+            transform: rotate(135deg);
+  }
+
+  /* the card answers the finger */
+  .research-overview--text > a:active {
+    background: mix(#fff, $research-accent, 90%);
+    border-color: $research-accent;
+  }
+
+  /* Figures: a magnifier below the right corner, beside the caption. It is
+     part of the figure's link, which opens the image by itself for pinching
+     to zoom (_main.js leaves the lightbox to larger screens) */
+  .research-figure > a {
+    display: block;
+    position: relative;
+  }
+
+  .research-figure > a::after {
+    content: "\f00e";               // magnifying-glass-plus
+    position: absolute;
+    z-index: 1;
+    top: 100%;
+    right: 0;
+    padding: 0.4em 0 0.6em 1em;
+    font-family: "Font Awesome 6 Free";
+    font-size: 1.1em;
+    font-weight: 900;
+    line-height: 1;
+    color: $research-accent;
+  }
+
+  .research-figure figcaption {
+    padding-right: 2.75em;
+  }
+}
+
+/* The one-column layout, up to where the sidebar appears ($large) */
+@media screen and (max-width: 57.8124em) {
+  /* room for a second page name beside "Home" before the rest go into the
+     menu button */
+  .masthead__menu-item--lg {
+    padding-right: 0.5em;
+  }
+
+  .greedy-nav .visible-links a {
+    margin: 0 0.65rem;
+  }
+
+  /* the profile links open from a button here: rows a fingertip can hit */
+  .author__urls-wrapper button {
+    min-width: 4.25rem;
+    min-height: 2.25rem;
+  }
+
+  .author__urls {
+    padding: 5px;
+  }
+
+  .sidebar .author__urls li {
+    padding: 0;
+    font-size: 0.9375em;
+  }
+
+  .author__urls a {
+    padding: 0.7em 1em 0.7em 0.6em;
+  }
+}
+
+/* The site's smaller type, below 768 px: 14 px where it was 11 to 13 px */
+@media screen and (max-width: 47.9375em) {
+  .research-overview__title {
+    font-size: 1em;
+  }
+
+  .research-overview--text .research-overview__num {
+    font-size: 0.8125em;
+  }
+
+  .research-overview__summary,
+  .research-figure figcaption,
+  .research-papers li {
+    font-size: 0.875em;
+  }
+
+  .sidebar .author__bio {
+    font-size: 0.8125em;
+  }
+}
