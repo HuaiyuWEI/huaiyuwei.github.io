@@ -5,8 +5,8 @@
 .masthead {
   position: fixed;
   background: white;
-  border-bottom: 1px solid $border-color;
-  height: $masthead-height;
+  border-bottom: 1px solid #dde3e6;
+  min-height: $masthead-height;     // more if a visitor enlarges only the text
   top: 0;
   width: 100%;
 
@@ -19,8 +19,12 @@
   &__inner-wrap {
     @include container;
     @include clearfix;
-    padding: 1em 1em 1em;
+    padding: 1em 1em 13px;          // down to the bar under the current page
     font-family: $sans-serif-narrow;
+
+    @include breakpoint($medium) {
+      padding-bottom: 6px;
+    }
 
     @include breakpoint($x-large) {
       max-width: $x-large;
@@ -52,7 +56,6 @@
   white-space: nowrap;
 
   &--lg {
-    padding-right: 3em;
     font-weight: 700;
   }
 }

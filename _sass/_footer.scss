@@ -14,8 +14,8 @@
   bottom: 0em;
   height: auto;
   /* sticky footer fix end */
-  margin-top: 3em;
-  color: $gray;
+  margin-top: 1em;
+  color: mix(#000, $gray, 27%);     // 5.8:1 on the footer's gray
   -webkit-animation: intro 0.3s both;
           animation: intro 0.3s both;
   -webkit-animation-delay: 0.45s;

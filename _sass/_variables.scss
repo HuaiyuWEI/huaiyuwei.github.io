@@ -12,9 +12,10 @@ $doc-font-size              : 16;
 $paragraph-indent           : false; // true, false (default)
 $indent-var                 : 1.3em;
 
-/* system typefaces */
+/* system typefaces ("Segoe UI" before "Roboto": Edge on Windows brings its own
+   Roboto, without an italic). neurmoc/ repeats the list in styles.css and app.js */
 $serif                      : Georgia, Times, serif;
-$sans-serif                 : -apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
+$sans-serif                 : -apple-system, ".SFNSText-Regular", "San Francisco", "Segoe UI", "Roboto", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
 $monospace                  : Monaco, Consolas, "Lucida Console", monospace;
 
 /* sans serif typefaces */
@@ -105,8 +106,8 @@ $xing-color                 : #006567;
 $link-color                 : mix(#000, $info-color, 30%);  // darker teal, 4.9:1 on white
 $link-color-hover           : mix(#000, $link-color, 25%);
 $link-color-visited         : mix(#fff, $link-color, 25%);
-$masthead-link-color        : $primary-color;
-$masthead-link-color-hover  : mix(#000, $primary-color, 25%);
+$masthead-link-color        : #434d52;                      // 8.7:1 on white
+$masthead-link-color-hover  : mix(#000, $info-color, 40%);     // the dark teal of $research-accent
 
 
 /*

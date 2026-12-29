@@ -1,19 +1,127 @@
-- entry: "**Wei, H.**, Stewart, A. L., McWilliams, J. C., Capó, E. (2026). [Formation of abyssal downwelling-favorable prograde flows via mesoscale eddy potential vorticity mixing](https://doi.org/10.1175/JPO-D-25-0196.1). _Journal of Physical Oceanography_, 56(6), 1363–1385."
+# The Publications page (_pages/publications.md) shows these entries under three headings,
+# by type: preprint, article or dissertation. Write the type exactly so: a paper with any
+# other type does not appear. Keep the newest first within each type.
+#
+#   year, title, authors        as on the page, each author as "Surname, F. M."; "Wei, H."
+#                               turns bold by itself
+#   url                         where the title leads; may be left out
+#   venue                       the journal or archive, shown in italics; may be left out
+#   details                     volume, issue and pages; may be left out
+#   note                        shown in brackets at the end; may be left out
+#
+# New paper: copy a whole entry and change it. Keep the quotation marks around each text, and
+# write “ ” for any inside a title: a straight " there stops the whole site from updating.
+#
+# When a preprint is published, change type, year, url, venue and details. The Research page
+# (_pages/research.md) and the NeurMOC page have their own copies of the reference.
 
-- entry: "**Wei, H.**, Srinivasan, K., Stewart, A. L., Solodoch, A., Manucharyan, G., Hogg, A. (2025). [Full-depth reconstruction of long-term Meridional Overturning Circulation variability from satellite-measurable quantities via machine learning](https://doi.org/10.1029/2024MS004915). _Journal of Advances in Modeling Earth Systems_, 17(7), e2024MS004915."
+- type: preprint
+  year: 2026
+  title: "Eddy-structured overturning and diapycnal flux over abyssal slopes"
+  authors: "Wei, H., Stewart, A. L., McWilliams, J. C., Damien, P., & Molemaker, J."
+  url: "https://doi.org/10.48550/arXiv.2612.29545"
+  venue: "arXiv"
 
-- entry: "Li, D., **Wei, H.**, & Ruan, X. (2025). [The importance of eddy stirring in wind-driven coastal upwelling](https://doi.org/10.1175/JPO-D-24-0066.1). _Journal of Physical Oceanography_, 55(1), 29–42."
+- type: preprint
+  year: 2026
+  title: "Deep learning unlocks satellite-based monitoring of the global ocean overturning circulation"
+  authors: "Wei, H., Stewart, A. L., Medvedev, A., Srinivasan, K., Solodoch, A., Manucharyan, G., & Hogg, A."
+  url: "https://doi.org/10.22541/essoar.15004679/v1"
+  venue: "ESS Open Archive"
 
-- entry: "**Wei, H.**, Wang, Y., & Mak, J. (2024). [Parameterizing eddy buoyancy fluxes across prograde shelf/slope fronts using a slope-aware GEOMETRIC closure](https://doi.org/10.1175/JPO-D-23-0152.1). _Journal of Physical Oceanography_, 54(2), 359–377."
+- type: preprint
+  year: 2026
+  title: "Basin-wide sea-surface observations reveal post-2000 emergence of AMOC weakening"
+  authors: "Medvedev, A., Wei, H., Armour, K. C., Srinivasan, K., Solodoch, A., Stewart, A. L., & Manucharyan, G."
+  url: "https://doi.org/10.22541/essoar.15002298/v1"
+  venue: "ESS Open Archive"
 
-- entry: "Xie, C.<sup>*</sup>, **Wei, H.**<sup>*</sup>, & Wang, Y. (2023). [Bathymetry-aware mesoscale eddy parameterizations across upwelling slope fronts: A machine learning-augmented approach](https://doi.org/10.1175/JPO-D-23-0017.1). _Journal of Physical Oceanography_, 53(12), 2861–2891. (<sup>*</sup>Contributed equally)"
+- type: article
+  year: 2026
+  title: "Formation of abyssal downwelling-favorable prograde flows via mesoscale eddy potential vorticity mixing"
+  authors: "Wei, H., Stewart, A. L., McWilliams, J. C., & Capó, E."
+  url: "https://doi.org/10.1175/JPO-D-25-0196.1"
+  venue: "Journal of Physical Oceanography"
+  details: "56(6), 1363–1385"
 
-- entry: "Xie, C., **Wei, H.**, & Wang, Y. (2023). [Impact of parameterized isopycnal diffusivity on shelf-ocean exchanges under upwelling-favorable winds: offline tracer simulations augmented by artificial neural network](https://doi.org/10.1029/2022MS003424). _Journal of Advances in Modeling Earth Systems_, 15(4), e2022MS003424."
+- type: article
+  year: 2025
+  title: "Full-depth reconstruction of long-term meridional overturning circulation variability from satellite-measurable quantities via machine learning"
+  authors: "Wei, H., Srinivasan, K., Stewart, A. L., Solodoch, A., Manucharyan, G., & Hogg, A."
+  url: "https://doi.org/10.1029/2024MS004915"
+  venue: "Journal of Advances in Modeling Earth Systems"
+  details: "17(7), e2024MS004915"
 
-- entry: "**Wei, H.**, Wang, Y., Stewart, A. L., & Mak, J. (2022). [Scalings for eddy buoyancy fluxes across prograde shelf/slope fronts](https://doi.org/10.1029/2022MS003229). _Journal of Advances in Modeling Earth Systems_, 14(12), e2022MS003229. (_Issue cover_)"
+- type: article
+  year: 2025
+  title: "The importance of eddy stirring in wind-driven coastal upwelling"
+  authors: "Li, D., Wei, H., & Ruan, X."
+  url: "https://doi.org/10.1175/JPO-D-24-0066.1"
+  venue: "Journal of Physical Oceanography"
+  details: "55(1), 29–42"
 
-- entry: "Hu, Z., Lian, S., Zitman, T., Wang, H., He, Z., **Wei, H.**, et al. (2022). [Wave breaking induced by opposing currents in submerged vegetation canopies](https://doi.org/10.1029/2021WR031121). _Water Resources Research_, 58(4), e2021WR031121."
+- type: article
+  year: 2024
+  title: "Parameterizing eddy buoyancy fluxes across prograde shelf/slope fronts using a slope-aware GEOMETRIC closure"
+  authors: "Wei, H., Wang, Y., & Mak, J."
+  url: "https://doi.org/10.1175/JPO-D-23-0152.1"
+  venue: "Journal of Physical Oceanography"
+  details: "54(2), 359–377"
 
-- entry: "**Wei, H.**, & Wang, Y. (2021). [Full-depth scalings for isopycnal eddy mixing across continental slopes under upwelling-favorable winds](https://doi.org/10.1029/2021MS002498). _Journal of Advances in Modeling Earth Systems_, 13(6), e2021MS002498. (_Issue cover_)"
+- type: article
+  year: 2023
+  title: "Bathymetry-aware mesoscale eddy parameterizations across upwelling slope fronts: A machine learning-augmented approach"
+  authors: "Xie, C.*, Wei, H.*, & Wang, Y."
+  url: "https://doi.org/10.1175/JPO-D-23-0017.1"
+  venue: "Journal of Physical Oceanography"
+  details: "53(12), 2861–2891"
+  note: "*contributed equally"
 
-- entry: "Hu, Z., Lian, S., **Wei, H.**, Li, Y., Stive, M., & Suzuki, T. (2021). [Laboratory data on wave propagation through vegetation with following and opposing currents](https://doi.org/10.5194/essd-13-4987-2021). _Earth System Science Data_, 13(10), 4987–4999."
+- type: article
+  year: 2023
+  title: "Impact of parameterized isopycnal diffusivity on shelf-ocean exchanges under upwelling-favorable winds: offline tracer simulations augmented by artificial neural network"
+  authors: "Xie, C., Wei, H., & Wang, Y."
+  url: "https://doi.org/10.1029/2022MS003424"
+  venue: "Journal of Advances in Modeling Earth Systems"
+  details: "15(4), e2022MS003424"
+
+- type: article
+  year: 2022
+  title: "Scalings for eddy buoyancy fluxes across prograde shelf/slope fronts"
+  authors: "Wei, H., Wang, Y., Stewart, A. L., & Mak, J."
+  url: "https://doi.org/10.1029/2022MS003229"
+  venue: "Journal of Advances in Modeling Earth Systems"
+  details: "14(12), e2022MS003229"
+  note: "issue cover"
+
+- type: article
+  year: 2022
+  title: "Wave breaking induced by opposing currents in submerged vegetation canopies"
+  authors: "Hu, Z., Lian, S., Zitman, T., Wang, H., He, Z., Wei, H., et al."
+  url: "https://doi.org/10.1029/2021WR031121"
+  venue: "Water Resources Research"
+  details: "58(4), e2021WR031121"
+
+- type: article
+  year: 2021
+  title: "Full-depth scalings for isopycnal eddy mixing across continental slopes under upwelling-favorable winds"
+  authors: "Wei, H., & Wang, Y."
+  url: "https://doi.org/10.1029/2021MS002498"
+  venue: "Journal of Advances in Modeling Earth Systems"
+  details: "13(6), e2021MS002498"
+  note: "issue cover"
+
+- type: article
+  year: 2021
+  title: "Laboratory data on wave propagation through vegetation with following and opposing currents"
+  authors: "Hu, Z., Lian, S., Wei, H., Li, Y., Stive, M., & Suzuki, T."
+  url: "https://doi.org/10.5194/essd-13-4987-2021"
+  venue: "Earth System Science Data"
+  details: "13(10), 4987–4999"
+
+- type: dissertation
+  year: 2024
+  title: "Parameterizing mesoscale eddy fluxes across continental slopes"
+  authors: "Wei, H."
+  url: "https://lbezone.hkust.edu.hk/rse/?p=63844"
+  details: "Ph.D. dissertation, The Hong Kong University of Science and Technology"

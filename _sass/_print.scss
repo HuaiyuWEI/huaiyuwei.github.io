@@ -3,16 +3,38 @@
    ========================================================================== */
 
 /*
-   Hide the following elements on print
+   Hide the following elements on print (.author__urls-wrapper is the "Links"
+   button with its list, which lead nowhere on paper)
    ========================================================================== */
 
 @media print {
   .masthead,
+  .page-band,
   .toc,
   .page__share,
   .page__related,
   .ads,
+  .author__urls-wrapper,
   .page__footer {
     display: none;
+  }
+
+  /* no room left for the menu bar and the footer; main.js sets the margin on
+     the element itself */
+  body {
+    margin: 0 !important;
+    padding: 0;
+  }
+
+  /* a paper or a research card stays in one piece, a heading with what
+     follows it (Firefox ignores break-after) */
+  .pub,
+  .research-overview > a {
+    break-inside: avoid;
+  }
+
+  .archive > h2,
+  .page__content > h2 {
+    break-after: avoid;
   }
 }

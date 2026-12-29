@@ -11,6 +11,13 @@ $(document).ready(function(){
 
   bumpIt();
 
+  // Again when the footer itself changes height, e.g. with enlarged text
+  if (window.ResizeObserver) {
+    $(".page__footer").each(function() {
+      new ResizeObserver(bumpIt).observe(this);
+    });
+  }
+
   $(window).resize(function() {
     didResize = true;
   });
@@ -54,8 +61,16 @@ $(document).ready(function(){
 
   stickySideBar();
 
+  // Only when the width changes: phones also report a resize whenever the
+  // address bar slides away, which would close the open list of links
+  var sideBarWidth = $(window).width();
+
   $(window).resize(function(){
-    stickySideBar();
+    var width = $(window).width();
+    if (width !== sideBarWidth) {
+      sideBarWidth = width;
+      stickySideBar();
+    }
   });
 
   // Follow menu drop down
@@ -88,7 +103,7 @@ $(document).ready(function(){
     // On phones and tablets the lightbox could not show a figure larger than
     // the screen: skip it, so the link opens the image itself, which zooms
     disableOn: function() {
-      return !window.matchMedia("(hover: none), (max-width: 57.8124em)").matches;
+      return !window.matchMedia("(hover: none), (max-width: 57.811em)").matches;
     },
     tLoading: 'Loading image #%curr%...',
     gallery: {

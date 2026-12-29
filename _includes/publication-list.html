@@ -1,0 +1,26 @@
+{% comment %}
+  The papers of one type (parameter "type") from _data/publications.yml, title
+  first. The year stands at the left of the first paper of each year; for the
+  others it is hidden from view but still read out. Each author's name stays in
+  one piece, the last one together with the "&": the spaces inside it become
+  no-break spaces ("~" marks the spaces between two names meanwhile).
+{% endcomment %}
+{% assign papers = site.data.publications | where: "type", include.type %}
+{% assign last_year = "" %}
+
+<ul class="pub-list">
+{% for pub in papers %}
+{% assign venue = pub.venue | default: "" %}
+{% assign details = pub.details | default: "" %}
+{% assign note = pub.note | default: "" %}
+<li class="pub">
+<span class="pub__year{% if pub.year == last_year %} pub__year--same{% endif %}">{{ pub.year }}</span>
+<div class="pub__text">
+{% if pub.url and pub.url != "" %}<a class="pub__title" href="{{ pub.url }}">{{ pub.title }}</a>{% else %}<span class="pub__title">{{ pub.title }}</span>{% endif %}
+<div class="pub__authors">{{ pub.authors | replace: "&amp;", "&" | replace: "& ", "&amp;&nbsp;" | replace: "., ", ".,~" | replace: "*, ", "*,~" | replace: ", ", ",&nbsp;" | replace: ". ", ".&nbsp;" | replace: "~", " " | replace: "Wei,&nbsp;H.", "<b>Wei,&nbsp;H.</b>" }}</div>
+<div class="pub__venue">{% if pub.type == "preprint" %}Preprint{% if venue != "" or details != "" %}, {% endif %}{% endif %}{% if venue != "" %}<i>{{ venue }}</i>{% endif %}{% if venue != "" and details != "" %}, {% endif %}{{ details }}{% if note != "" %} ({{ note }}){% endif %}</div>
+</div>
+</li>
+{% assign last_year = pub.year %}
+{% endfor %}
+</ul>

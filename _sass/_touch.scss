@@ -9,7 +9,7 @@
    "hover: none" because some Android phones report that they can hover.
    ========================================================================== */
 
-@media screen and (hover: none), screen and (max-width: 57.8124em) {
+@media screen and (hover: none), screen and (max-width: 57.811em) {
   /* Research cards, on the home page and at the top of the Research page: an
      arrow at the right edge, the usual sign on a phone that a row opens
      something. It points down where the card jumps further down the page */
@@ -71,10 +71,22 @@
   }
 }
 
-/* The one-column layout, up to where the sidebar appears ($large) */
-@media screen and (max-width: 57.8124em) {
-  /* room for a second page name beside "Home" before the rest go into the
-     menu button */
+/* The one-column layout, up to where the sidebar appears ($large, 57.8125em;
+   57.8124em would match that width too in Chrome, which rounds) */
+@media screen and (max-width: 57.811em) {
+  /* the open list of profile links lies over the cards and the footer */
+  #main {
+    position: relative;
+    z-index: 1;
+  }
+
+  .sidebar {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* the menu's links closer together, so that more of them fit before the rest
+     go into the menu button, and a little space after the name */
   .masthead__menu-item--lg {
     padding-right: 0.5em;
   }
@@ -103,7 +115,15 @@
   }
 }
 
-/* The site's smaller type, below 768 px: 14 px where it was 11 to 13 px */
+/* A tapped button would keep its hover colours after the list has closed */
+@media screen and (hover: none), screen and (pointer: coarse) {
+  .author__urls-wrapper button:hover {
+    color: $masthead-link-color !important;
+    background-color: #fff;
+  }
+}
+
+/* The site's smaller type, below 768 px: 14 px where it would be 12 to 14 px */
 @media screen and (max-width: 47.9375em) {
   .research-overview__title {
     font-size: 1em;

@@ -16,6 +16,8 @@
 </script>
 
 <!-- For all browsers -->
-<link rel="stylesheet" href="{{ base_path }}/assets/css/main.css">
+{% comment %} The version changes with every build, so that a new page never meets
+an older stylesheet in a visitor's cache. The same in scripts.html {% endcomment %}
+<link rel="stylesheet" href="{{ base_path }}/assets/css/main.css?v={{ site.time | date: '%Y%m%d%H%M' }}">
 
 <meta http-equiv="cleartype" content="on">

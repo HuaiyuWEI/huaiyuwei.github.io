@@ -1,0 +1,54 @@
+/* ==========================================================================
+   PAGE BAND
+   A wide picture right under the masthead (_includes/page-band.html)
+   ========================================================================== */
+
+.page-band {
+  display: block;
+  position: relative;
+  height: 12vw;
+  min-height: 118px;
+  max-height: 210px;
+  margin: 0;
+  overflow: hidden;
+  background: $research-accent;     // until the picture has loaded
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    border-radius: 0;
+    object-fit: cover;
+    object-position: 0 50%;
+    color: #fff;                    // its description, if the picture does not load
+  }
+
+  /* on the calmer right side, ending where the page's columns end; phones
+     show only the busy left part of the picture, so no caption there */
+  figcaption {
+    display: none;
+
+    @include breakpoint($medium) {
+      display: block;
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      margin: 0;
+      color: #fff;
+      font-family: $global-font-family;
+      font-size: $type-size-6;
+      line-height: 1.4;
+    }
+
+    span {
+      display: block;
+      max-width: $x-large;
+      margin: 0 auto;
+      padding: 0 1.3333em 0.6em;    // 1em of the page's text, like the masthead
+      text-align: right;
+      text-shadow: 0 0 2px rgba(#041c26, 0.9), 0 0 6px rgba(#041c26, 0.9);
+    }
+  }
+}

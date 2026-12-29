@@ -23,17 +23,19 @@
   --chip-bg: #fafafa;
   --plot-bg: #ffffff;
   --plot-border: #e4e6e7;
-  --masthead-link: #7a8288;
-  --masthead-link-hover: #5c6266;
+  --masthead-line: #dde3e6;
+  --masthead-name: #1f2b30;
+  --masthead-link: #434d52;
+  --masthead-link-hover: #316878;
   --footer-bg: #f2f3f3;
   --footer-border: #bdc1c4;
-  --footer-ink: #7a8288;
+  --footer-ink: #595f63;
   --weakening: #2f6f9f;
   --strengthening: #a53a20;
   --radius-lg: 4px;
   --radius-md: 4px;
   --radius-sm: 4px;
-  --font-body: -apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
+  --font-body: -apple-system, ".SFNSText-Regular", "San Francisco", "Segoe UI", "Roboto", "Helvetica Neue", "Lucida Grande", Arial, sans-serif;
 }
 
 :root[data-theme="dark"] {
@@ -58,6 +60,8 @@
   --chip-bg: rgba(30, 46, 68, 0.6);
   --plot-bg: #0f1a2b;
   --plot-border: rgba(122, 160, 196, 0.22);
+  --masthead-line: rgba(122, 160, 196, 0.16);
+  --masthead-name: #f2f6fa;
   --masthead-link: #9fb2c6;
   --masthead-link-hover: #e6eef7;
   --footer-bg: #101b2d;
@@ -146,7 +150,7 @@ a:hover {
   z-index: 41;
   height: 70px;
   background: var(--bg);
-  border-bottom: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--masthead-line);
   font-size: 18px;
   line-height: 27px;
 }
@@ -176,21 +180,56 @@ a:hover {
   white-space: nowrap;
 }
 
-.site-masthead a:hover {
-  color: var(--masthead-link-hover);
-}
-
 .site-masthead li:first-child a {
   margin-left: 0;
+  color: var(--masthead-name);
   font-weight: 700;
+}
+
+.site-masthead a:hover,
+.site-masthead li:first-child a:hover {
+  color: var(--masthead-link-hover);
 }
 
 .site-masthead li:last-child a {
   margin-right: 0;
 }
 
-.site-masthead__brand {
-  padding-right: 54px;
+/* only the name is a link, not the space after it */
+.site-masthead__brand a {
+  width: max-content;
+}
+
+/* the page you are on, as in the site's menu (_sass/_navigation.scss): in teal,
+   with a bar along the masthead's bottom edge while the menu is one row */
+.site-masthead a[aria-current="page"] {
+  position: relative;
+  color: var(--accent-deep);
+}
+
+@media (min-width: 800px) {
+  .site-masthead a[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    margin-top: 4px;
+    border-top: 3px solid;
+  }
+}
+
+/* the page names start where they do on the rest of the site, level with its
+   text column: 21.1864% of the row in, less the first link's own margin. The
+   list is 36 px (the theme button) short of the full row */
+@media (min-width: 925px) {
+  .site-masthead ul {
+    flex: 1;
+  }
+
+  .site-masthead__brand {
+    flex: 0 0 calc((100% + 36px) * 0.211864 - 18px);
+  }
 }
 
 /* the site's column, so the page starts level with the name in the menu */
@@ -1210,32 +1249,16 @@ canvas {
   button {
     width: 100%;
   }
-
-  .site-footer__inner {
-    justify-content: center;
-    text-align: center;
-  }
 }
 
-/* the menu's smaller type: below 900 px the six links and the theme button
-   no longer fit at full size, with room for a wider font such as the Mac's */
-@media (max-width: 899px) {
-  .site-masthead {
-    font-size: 16px;
-    line-height: 24px;
-  }
-
-  .site-masthead__inner {
-    padding: 16px;
-  }
-
+/* the menu's closer spacing where the site has no sidebar (_sass/_touch.scss) */
+@media (max-width: 924px) {
   .site-masthead a {
-    margin: 0 16px;
-    padding: 8px 0;
+    margin: 0 11.7px;
   }
 
   .site-masthead__brand {
-    padding-right: 48px;
+    padding-right: 9px;
   }
 }
 
@@ -1264,6 +1287,7 @@ canvas {
   .site-masthead {
     height: auto;
     font-size: 14px;
+    line-height: 24px;
   }
 
   .site-masthead__inner {
@@ -1279,11 +1303,6 @@ canvas {
     flex: 0 0 100%;
     padding-right: 0;
     font-size: 16px;
-  }
-
-  /* only the name is a link, not the rest of its row under the theme button */
-  .site-masthead__brand a {
-    width: max-content;
   }
 
   .site-masthead a {

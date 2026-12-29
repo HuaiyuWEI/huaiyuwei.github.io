@@ -1,0 +1,109 @@
+/* ==========================================================================
+   PUBLICATIONS
+   The lists that _includes/publication-list.html makes from
+   _data/publications.yml: the title first, then authors and journal in
+   smaller type, with the years in a teal column as on the home page
+   ========================================================================== */
+
+.archive > .pub-list {
+  margin: 0 0 0.5em;
+  padding: 0;
+  list-style: none;
+}
+
+.pub {
+  margin: 0;
+  line-height: 1.5;
+
+  @include breakpoint($small) {
+    display: grid;
+    grid-template-columns: 5em 1fr;
+    column-gap: 1em;
+  }
+
+  + .pub {
+    margin-top: 1.15em;
+  }
+}
+
+/* on phones the year stands above the title, so it is bold instead of teal
+   to keep the two apart */
+.pub__year {
+  display: block;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: $darker-gray;
+
+  @include breakpoint($small) {
+    font-weight: normal;
+    color: $research-accent;
+  }
+}
+
+/* the year of the paper above again: not shown, but read out */
+.pub__year--same {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.pub__text {
+  grid-column: 2;
+}
+
+/* no lone word on the last line */
+.pub__title,
+.pub__authors {
+  text-wrap: balance;               // where pretty is unknown, as in Firefox
+  text-wrap: pretty;
+}
+
+/* not balanced, which would split the journals' names */
+.pub__venue {
+  text-wrap: pretty;
+}
+
+.pub__title {
+  display: block;
+  color: $darker-gray;              // for a paper without a link
+}
+
+/* underlined only on hover: lines under every title would be too much */
+.archive a.pub__title {
+  color: $research-accent;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  /* keyboard focus: a dark ring instead of the theme's light orange */
+  &:focus {
+    outline: 2px solid $research-accent;
+    outline-offset: 2px;
+  }
+
+  &:focus:not(:focus-visible) {
+    outline: 0;
+  }
+}
+
+.pub__authors,
+.pub__venue {
+  font-size: 0.875em;
+}
+
+.pub__authors {
+  margin-top: 0.15em;
+  overflow-wrap: anywhere;          // a safety net for names written in another form
+
+  b {
+    color: $darker-gray;
+  }
+}
+
+.pub__venue {
+  color: $research-muted;
+}

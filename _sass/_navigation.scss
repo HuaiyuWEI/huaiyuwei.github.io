@@ -183,6 +183,7 @@
     padding: 0.5rem 0;
     color: $masthead-link-color;
     text-decoration: none;
+    transition-property: color, background-color;   // not the margins: they would set off the menu's watcher again and again
 
     &:hover {
       color: $masthead-link-color-hover;
@@ -195,7 +196,6 @@
     right: 0;
     padding: 0 0.5rem;
     border: 0;
-    outline: none;
     background-color: transparent;
     color: $gray;
     cursor: pointer;
@@ -215,6 +215,11 @@
 
         a {
           margin-left: 0;
+          color: #1f2b30;
+
+          &:hover {
+            color: $masthead-link-color-hover;
+          }
         }
       }
 
@@ -227,28 +232,29 @@
 
     a {
       position: relative;
+    }
 
-      &:before {
-        content: "";
-        position: absolute;
-        left: 0;
-        bottom: 0;
-        height: 4px;
-        background: mix(#fff, $primary-color, 50%);
-        width: 100%;
-        -webkit-transition: $global-transition;
-        transition: $global-transition;
-        -webkit-transform: scaleX(0);
-            -ms-transform: scaleX(0);
-                transform: scaleX(0); /* hide*/
-      }
+    /* the page you are on: a bar along the masthead's bottom edge. Measured
+       from the link's lower edge, 56px down (63px from $medium, where the type
+       is larger), so enlarged text pushes it down instead of being crossed out;
+       a border, since Windows contrast themes paint backgrounds away */
+    a[aria-current="page"]:before {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      width: 100%;
+      margin-top: calc(#{$masthead-height} - 3px - 56px);
+      border-top: 3px solid $masthead-link-color-hover;
 
-      &:hover:before {
-        -webkit-transform: scaleX(1);
-            -ms-transform: scaleX(1);
-                transform: scaleX(1); /* reveal*/
+      @include breakpoint($medium) {
+        margin-top: calc(#{$masthead-height} - 3px - 63px);
       }
     }
+  }
+
+  a[aria-current="page"] {
+    color: $masthead-link-color-hover;
   }
 
   .hidden-links {
@@ -306,6 +312,27 @@
       &:last-child {
         border-bottom: none;
       }
+    }
+  }
+}
+
+
+/* Where the sidebar shows, the page names start where the text column starts:
+   3.125 of the grid's 14.75 units in (12 columns and 11 gutters of a quarter
+   column), which is the sidebar's two columns, the gutter after each of them
+   and the 0.625-unit indent of .page and .archive */
+@include breakpoint($large) {
+  .greedy-nav .visible-links {
+    display: flex;
+    width: 100%;
+  }
+
+  .greedy-nav .masthead__menu-item--lg {
+    flex: 0 0 calc(#{percentage(3.125 / 14.75)} - 1rem);   // 1rem: the first link's own margin
+
+    /* only the name is a link, not the space after it */
+    a {
+      width: max-content;
     }
   }
 }

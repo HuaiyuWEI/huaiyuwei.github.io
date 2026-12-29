@@ -5,7 +5,7 @@
 $research-card-border       : mix(#fff, $gray, 80%);
 $research-accent            : mix(#000, $info-color, 40%);   // dark teal, 6:1 on white
 $research-muted             : mix(#fff, $text-color, 15%);   // secondary text, 5:1 on white
-$research-wide              : 1200px;   // four image cards in a row from here up
+$research-wide              : 1200px;   // four image cards in a row from here up (not in use now)
 $research-gap               : 1.5rem;   // between the blocks of a section: 27 px from 768 px up
 
 /* One text width on every page: archive-layout pages keep the same right
@@ -26,24 +26,6 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
   border-bottom: 1px solid $border-color;
 }
 
-/* Publications: the lists sit directly in .archive. Underlines would run
-   through most of every entry, so links are underlined only on hover */
-.archive > ol,
-.archive > ul,
-.archive > p {
-  a {
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-.archive > ol > li::marker {
-  color: $research-muted;
-}
-
 /*
    Opening paragraph
    ========================================================================== */
@@ -52,14 +34,14 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
   margin: 0 0 $research-gap;
   font-size: 1.1em;
   line-height: 1.6;
-  text-wrap: balance;               // even lines (a no-break space keeps "I" with "combine")
+  text-wrap: balance;               // even lines (a no-break space keeps "I" with "approach")
 }
 
 /*
    Overview cards linking to each project: image on the left, or on top when
    four fit in a row; .research-overview--text drops the images and shows
    the one-line summaries instead, two per row, with the number beside the
-   title
+   title. Both pages use that one now
    ========================================================================== */
 
 .research-overview {
@@ -147,15 +129,14 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
 
 .research-overview__num {
   margin-bottom: 0.3em;
-  font-size: $type-size-7;
+  font-size: 0.8em;
   font-weight: bold;
-  letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;   // equal widths, so titles beside the numbers start level
   color: $research-accent;
 }
 
 .research-overview__title {
-  font-size: 0.8em;
+  font-size: 0.95em;
   font-weight: bold;
   line-height: 1.35;
   text-wrap: balance;
@@ -164,9 +145,10 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
 .research-overview__summary {
   display: none;
   margin-top: 0.5em;
-  font-size: $type-size-6;
+  font-size: 0.84em;
   line-height: 1.5;
   color: $research-muted;
+  text-wrap: balance;               // where pretty is unknown, as in Firefox
   text-wrap: pretty;                // no lone word on the last line
 }
 
@@ -204,6 +186,18 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
   }
 }
 
+/* On a computer the sidebar lists the same four projects right beside the
+   cards, so there the Research page opens on the first project; the home page
+   (a .page, not an .archive) keeps its cards. A large phone held sideways is
+   as wide, but too low to show that list, so it keeps the cards as well */
+.archive .research-overview {
+  @include breakpoint($large) {
+    @media (min-height: 500px) {
+      display: none;
+    }
+  }
+}
+
 /*
    "On this page" list in the sidebar (desktop only)
    ========================================================================== */
@@ -220,11 +214,8 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
 
   .research-toc__title {
     margin: 0 0 0.4em;
-    font-size: $type-size-7;
     font-weight: bold;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: $research-muted;
+    color: $darker-gray;
   }
 
   a {
@@ -237,7 +228,7 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
     text-decoration: none;
 
     span {
-      flex: 0 0 1.7em;
+      flex: 0 0 calc(1.2em - 2px);  // the titles start level with the links above: 2px + 0.3em + this = 1.5em
       color: $research-muted;
       font-weight: bold;
     }
@@ -330,7 +321,7 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
     outline: 0;
   }
 
-  /* link to the NeurMOC viewer after the findings in section 01 */
+  /* link to the NeurMOC viewer in section 4 */
   .research-cta a::after {
     content: "\00a0\2192";
     content: unquote('"\\00a0\\2192" / ""');    // the arrow is decorative: no "right arrow" in the link's name
@@ -348,6 +339,7 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
 }
 
 /* no lone word on the last line of a paragraph */
+.page--home .page__content > p,
 .research-project__lede,
 .research-project > p,
 .research-project > ul,
@@ -355,30 +347,35 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
   text-wrap: pretty;
 }
 
-/* Related publications at the end of a section */
+/* Related publications at the end of a section, under a thin line */
 .research-papers {
-  padding: 0.9em 1.25em 1em;
-  background: $code-background-color;
-  border-left: 3px solid $research-accent;
-  border-radius: 0 $border-radius $border-radius 0;
+  padding: 1.1em 0 0;
+  border-top: 1px solid $research-card-border;
 
   h3 {
-    margin: 0 0 0.5em;
-    font-size: $type-size-7;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: $research-muted;
+    margin: 0 0 0.35em;
+    font-size: 0.9em;
   }
 
   ul {
     margin: 0;
-    padding-left: 1.1em;
+    padding: 0;
+    list-style: none;
   }
 
   li {
-    margin: 0.35em 0 0;
-    font-size: 0.8em;
+    margin: 0.55em 0 0;
+    font-size: 0.86em;
     line-height: 1.5;
+  }
+
+  /* underlined only on hover, as on the Publications page */
+  a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 }
 
@@ -415,18 +412,23 @@ $research-gap               : 1.5rem;   // between the blocks of a section: 27 p
     font-size: 0.8em;
     line-height: 1.5;
     text-wrap: balance;             // even lines, no lone word on the last
+
+    a {
+      border-bottom: 0;             // links here are underlined already
+    }
   }
 }
 
 /* A figure no taller than the window below the masthead, so the network
    diagram fits a short laptop window, centered when that leaves it narrower
    than the text; not on phones held sideways (under 600 px tall), where it
-   would get too small to read */
+   would get too small to read. The box keeps the full width, so its height is
+   known before the picture has loaded: a link to a section further down would
+   otherwise stop in the wrong place */
 @media (min-width: 48em) and (min-height: 37.5em) {
   .research-figure img {
-    width: auto;
     max-height: calc(100vh - #{$masthead-height} - 1em);
-    margin: 0 auto;
+    object-fit: contain;
   }
 }
 

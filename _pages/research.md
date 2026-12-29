@@ -8,17 +8,17 @@ sidebar:
   - text: |
       <nav class="research-toc" aria-label="On this page">
         <p class="research-toc__title">On this page</p>
-        <a href="#abyssal-prograde-flows"><span>01</span>Abyssal prograde flows</a>
-        <a href="#bottom-boundary-upwelling"><span>02</span>Eddy-mediated upwelling</a>
-        <a href="#eddy-parameterization"><span>03</span>Eddy parameterization</a>
-        <a href="#moc-reconstruction"><span>04</span>MOC reconstruction using&nbsp;AI</a>
+        <a href="#abyssal-prograde-flows"><span>1</span>Abyssal prograde flows</a>
+        <a href="#bottom-boundary-upwelling"><span>2</span>Eddy-mediated upwelling</a>
+        <a href="#eddy-parameterization"><span>3</span>Eddy parameterization</a>
+        <a href="#moc-reconstruction"><span>4</span>MOC reconstruction using&nbsp;AI</a>
       </nav>
 ---
 
 <!-- Layout classes are styled in _sass/_research.scss; the "On this page" list in the front matter appears in the sidebar on desktop.
-Overview cards: research-overview--text on the nav below shows text-only cards with one-line summaries. Remove that class to show the card images instead:
+Overview cards: shown on phones and tablets only; on a computer the sidebar lists the same four projects. research-overview--text on the nav below shows text-only cards with one-line summaries. Remove that class to show the card images instead:
 images/thumb_*.jpg, 3:2 landscape, 1200x800 px recommended (600x400 at least), always shown whole. Linking a figure to itself opens it full size in a lightbox.
-Every block of a section, figures included, ends at the text measure (two thirds of the column), so text and figures share both edges.
+Every block of a section, figures included, spans the card, so text and figures share both edges.
 Printing: assets/css/research-print.css lays the page out for paper. The block below is the printed header, hidden on screen; the stylesheet link sits inside it so that kramdown does not wrap it in a paragraph. -->
 
 <div class="research-print-header" hidden>
@@ -36,7 +36,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <a href="#abyssal-prograde-flows">
     <img src="/images/thumb_Neptune_PV.jpg" alt="" width="600" height="400" loading="lazy">
     <span class="research-overview__body">
-      <span class="research-overview__num">01</span>
+      <span class="research-overview__num">1</span>
       <span class="research-overview__title">Abyssal prograde flows</span>
       <span class="research-overview__summary">Driven by eddy potential vorticity mixing and strongest over intermediate slopes.</span>
     </span>
@@ -44,7 +44,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <a href="#bottom-boundary-upwelling">
     <img src="/images/thumb_Neptune_Upwelling.jpg" alt="" width="600" height="400" loading="lazy">
     <span class="research-overview__body">
-      <span class="research-overview__num">02</span>
+      <span class="research-overview__num">2</span>
       <span class="research-overview__title">Eddy-mediated upwelling</span>
       <span class="research-overview__summary">How eddies and prograde flows shape diapycnal upwelling along slopes.</span>
     </span>
@@ -52,7 +52,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <a href="#eddy-parameterization">
     <img src="/images/thumb_ww21.jpg" alt="" width="600" height="400" loading="lazy">
     <span class="research-overview__body">
-      <span class="research-overview__num">03</span>
+      <span class="research-overview__num">3</span>
       <span class="research-overview__title">Eddy parameterization</span>
       <span class="research-overview__summary">We propose topography-aware physics-based and machine-learning-augmented schemes.</span>
     </span>
@@ -60,7 +60,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <a href="#moc-reconstruction">
     <img src="/images/thumb_DBNN.jpg" alt="" width="600" height="400" loading="lazy">
     <span class="research-overview__body">
-      <span class="research-overview__num">04</span>
+      <span class="research-overview__num">4</span>
       <span class="research-overview__title">MOC reconstruction using AI</span>
       <span class="research-overview__summary">We use deep learning to reconstruct the meridional overturning circulation from satellite observations.</span>
     </span>
@@ -69,7 +69,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
 
 <section class="research-project" id="abyssal-prograde-flows">
   <header class="research-project__header">
-    <h2><span class="research-project__num">01</span> Formation of abyssal prograde flows via eddy potential vorticity mixing</h2>
+    <h2><span class="research-project__num">1</span> Formation of abyssal prograde flows via eddy potential vorticity mixing</h2>
     <p class="research-project__lede">Abyssal currents over sloping seafloors tend to flow prograde, with shallower water to the right in the Northern Hemisphere. We show how eddy potential vorticity mixing drives them. We derive a scaling for the strength of eddy-driven abyssal prograde flow.</p>
   </header>
   <figure class="research-figure">
@@ -79,14 +79,14 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <div class="research-papers">
     <h3>Key paper</h3>
     <ul>
-      <li><b>Wei, H.</b>, Stewart, A. L., McWilliams, J. C., &amp; Capó, E. (2026). <a href="https://doi.org/10.1175/JPO-D-25-0196.1">Formation of abyssal downwelling-favorable prograde flows via mesoscale eddy potential vorticity mixing</a>. Journal of Physical Oceanography.</li>
+      <li><b>Wei, H.</b>, Stewart, A. L., McWilliams, J. C., &amp;&nbsp;Capó, E. (2026). <a href="https://doi.org/10.1175/JPO-D-25-0196.1">Formation of abyssal downwelling-favorable prograde flows via mesoscale eddy potential vorticity mixing</a>. Journal of Physical Oceanography.</li>
     </ul>
   </div>
 </section>
 
 <section class="research-project" id="bottom-boundary-upwelling">
   <header class="research-project__header">
-    <h2><span class="research-project__num">02</span> Mesoscale eddy-mediated diapycnal upwelling in the ocean’s sloping bottom boundary</h2>
+    <h2><span class="research-project__num">2</span> Mesoscale eddy-mediated diapycnal upwelling in the ocean’s sloping bottom boundary</h2>
     <p class="research-project__lede">Dense abyssal waters are thought to upwell diapycnally along sloping boundaries, yet eddy-driven prograde currents there induce near-bottom <em>downslope</em> Ekman transport. We are investigating how these currents interact with mixing-driven upwelling.</p>
   </header>
   <figure class="research-figure">
@@ -96,14 +96,14 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <div class="research-papers">
     <h3>Key paper</h3>
     <ul>
-      <li><b>Wei, H.</b>, Stewart, A. L., McWilliams, J. C., Damien, P., &amp; Molemaker, J. (2026). Eddy-structured upwelling of abyssal waters near the seafloor. Preprint available upon request.</li>
+      <li><b>Wei, H.</b>, Stewart, A. L., McWilliams, J. C., Damien, P., &amp;&nbsp;Molemaker, J. (2026). <a href="https://doi.org/10.48550/arXiv.2612.29545">Eddy-structured overturning and diapycnal flux over abyssal slopes</a>. Preprint, arXiv.</li>
     </ul>
   </div>
 </section>
 
 <section class="research-project" id="eddy-parameterization">
   <header class="research-project__header">
-    <h2><span class="research-project__num">03</span> Mesoscale eddy parameterization over sloping topography</h2>
+    <h2><span class="research-project__num">3</span> Mesoscale eddy parameterization over sloping topography</h2>
     <p class="research-project__lede">Mesoscale eddies over continental shelves and slopes mediate exchanges between coastal seas and the open ocean, but widely used parameterizations, developed primarily for the open ocean, do not adequately represent shelf/slope eddy transports. We developed eddy parameterizations that work in both settings.</p>
   </header>
   <figure class="research-figure">
@@ -113,18 +113,18 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <div class="research-papers">
     <h3>Key papers</h3>
     <ul>
-      <li><b>Wei, H.</b>, Wang, Y., &amp; Mak, J. (2024). <a href="https://doi.org/10.1175/JPO-D-23-0152.1">Parameterizing eddy buoyancy fluxes across prograde shelf/slope fronts using a slope-aware GEOMETRIC closure</a>. Journal of Physical Oceanography.</li>
-      <li>Xie, C.*, <b>Wei, H.</b>*, &amp; Wang, Y. (2023a). <a href="https://doi.org/10.1175/JPO-D-23-0017.1">Bathymetry-aware mesoscale eddy parameterizations across upwelling slope fronts: A machine learning-augmented approach</a>. Journal of Physical Oceanography. (*Contributed equally)</li>
-      <li>Xie, C., <b>Wei, H.</b>, &amp; Wang, Y. (2023b). <a href="https://doi.org/10.1029/2022MS003424">Impact of parameterized isopycnal diffusivity on shelf-ocean exchanges under upwelling-favorable winds: offline tracer simulations augmented by artificial neural network</a>. Journal of Advances in Modeling Earth Systems.</li>
-      <li><b>Wei, H.</b>, Wang, Y., Stewart, A. L., &amp; Mak, J. (2022). <a href="https://doi.org/10.1029/2022MS003229">Scalings for eddy buoyancy fluxes across prograde shelf/slope fronts</a>. Journal of Advances in Modeling Earth Systems. (Issue cover)</li>
-      <li><b>Wei, H.</b>, &amp; Wang, Y. (2021). <a href="https://doi.org/10.1029/2021MS002498">Full-depth scalings for isopycnal eddy mixing across continental slopes under upwelling-favorable winds</a>. Journal of Advances in Modeling Earth Systems. (Issue cover)</li>
+      <li><b>Wei, H.</b>, Wang, Y., &amp;&nbsp;Mak, J. (2024). <a href="https://doi.org/10.1175/JPO-D-23-0152.1">Parameterizing eddy buoyancy fluxes across prograde shelf/slope fronts using a slope-aware GEOMETRIC closure</a>. Journal of Physical Oceanography.</li>
+      <li>Xie, C.*, <b>Wei, H.</b>*, &amp;&nbsp;Wang, Y. (2023a). <a href="https://doi.org/10.1175/JPO-D-23-0017.1">Bathymetry-aware mesoscale eddy parameterizations across upwelling slope fronts: A machine learning-augmented approach</a>. Journal of Physical Oceanography. (*Contributed equally)</li>
+      <li>Xie, C., <b>Wei, H.</b>, &amp;&nbsp;Wang, Y. (2023b). <a href="https://doi.org/10.1029/2022MS003424">Impact of parameterized isopycnal diffusivity on shelf-ocean exchanges under upwelling-favorable winds: offline tracer simulations augmented by artificial neural network</a>. Journal of Advances in Modeling Earth Systems.</li>
+      <li><b>Wei, H.</b>, Wang, Y., Stewart, A. L., &amp;&nbsp;Mak, J. (2022). <a href="https://doi.org/10.1029/2022MS003229">Scalings for eddy buoyancy fluxes across prograde shelf/slope fronts</a>. Journal of Advances in Modeling Earth Systems. (Issue cover)</li>
+      <li><b>Wei, H.</b>, &amp;&nbsp;Wang, Y. (2021). <a href="https://doi.org/10.1029/2021MS002498">Full-depth scalings for isopycnal eddy mixing across continental slopes under upwelling-favorable winds</a>. Journal of Advances in Modeling Earth Systems. (Issue cover)</li>
     </ul>
   </div>
 </section>
 
 <section class="research-project" id="moc-reconstruction">
   <header class="research-project__header">
-    <h2><span class="research-project__num">04</span> Reconstructing the meridional overturning circulation using machine learning</h2>
+    <h2><span class="research-project__num">4</span> Reconstructing the meridional overturning circulation using machine learning</h2>
     <p class="research-project__lede">Observing arrays measure the meridional overturning circulation (MOC) at only a few Atlantic latitudes. We developed NeurMOC, a deep-learning reconstruction of MOC changes since 2003 from satellite observations. We find evidence of Atlantic MOC declines and, in the Southern Ocean, a strengthening mid-depth cell and a weakening abyssal cell.</p>
   </header>
   <p class="research-cta"><a href="/neurmoc/">Explore the interactive <strong>NeurMOC</strong> viewer</a><span class="research-print-only" hidden> at huaiyuwei.github.io/neurmoc</span></p>
@@ -135,9 +135,9 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   <div class="research-papers">
     <h3>Key papers</h3>
     <ul>
-      <li><b>Wei, H.</b>, Stewart, A. L., Medvedev, A., Srinivasan, K., Solodoch, A., Manucharyan, G., &amp; Hogg, A. (2026). <a href="https://doi.org/10.22541/essoar.15004679/v1">Deep learning unlocks satellite-based monitoring of the global ocean overturning circulation</a>. Preprint, ESS Open Archive.</li>
-      <li>Medvedev, A., <b>Wei, H.</b>, Armour, K. C., Srinivasan, K., Solodoch, A., Stewart, A. L., &amp; Manucharyan, G. (2026). <a href="https://doi.org/10.22541/essoar.15002298/v1">Basin-wide sea-surface observations reveal post-2000 emergence of AMOC weakening</a>. Preprint, ESS Open Archive.</li>
-      <li><b>Wei, H.</b>, Srinivasan, K., Stewart, A. L., Solodoch, A., Manucharyan, G., &amp; Hogg, A. (2025). <a href="https://doi.org/10.1029/2024MS004915">Full-depth reconstruction of long-term meridional overturning circulation variability from satellite-measurable quantities via machine learning</a>. Journal of Advances in Modeling Earth Systems.</li>
+      <li><b>Wei, H.</b>, Stewart, A. L., Medvedev, A., Srinivasan, K., Solodoch, A., Manucharyan, G., &amp;&nbsp;Hogg, A. (2026). <a href="https://doi.org/10.22541/essoar.15004679/v1">Deep learning unlocks satellite-based monitoring of the global ocean overturning circulation</a>. Preprint, ESS Open Archive.</li>
+      <li>Medvedev, A., <b>Wei, H.</b>, Armour, K. C., Srinivasan, K., Solodoch, A., Stewart, A. L., &amp;&nbsp;Manucharyan, G. (2026). <a href="https://doi.org/10.22541/essoar.15002298/v1">Basin-wide sea-surface observations reveal post-2000 emergence of AMOC weakening</a>. Preprint, ESS Open Archive.</li>
+      <li><b>Wei, H.</b>, Srinivasan, K., Stewart, A. L., Solodoch, A., Manucharyan, G., &amp;&nbsp;Hogg, A. (2025). <a href="https://doi.org/10.1029/2024MS004915">Full-depth reconstruction of long-term meridional overturning circulation variability from satellite-measurable quantities via machine learning</a>. Journal of Advances in Modeling Earth Systems.</li>
     </ul>
   </div>
 </section>
@@ -150,7 +150,12 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
       if (e.target.closest && e.target.closest('.research-toc a, .research-overview a')) { e.stopPropagation(); }
     }, true);
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-      window.addEventListener('load', function () { document.documentElement.style.scrollBehavior = 'smooth'; });
+      /* a moment after the first frame, so that coming from a card on the home page is a jump, not a long scroll */
+      window.addEventListener('load', function () {
+        requestAnimationFrame(function () {
+          setTimeout(function () { document.documentElement.style.scrollBehavior = 'smooth'; }, 100);
+        });
+      });
     }
     if (!links.length || !sections.length || !('IntersectionObserver' in window)) { return; }
     var byId = {};

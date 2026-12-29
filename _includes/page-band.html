@@ -1,0 +1,16 @@
+{% include base_path %}
+{% comment %}
+  A wide picture right under the menu, for a page with "band" in its front matter
+  (_pages/about.md). band.image is the name of three JPEGs in images/: itself
+  (3806 x 462), _1900 (half that size) and _phone (1170 x 354, the left part).
+  The widths in srcset are a little over the real ones, because a browser counts
+  the scroll bar: a Full HD window (1920) would load the large file for nothing.
+{% endcomment %}
+{% capture band %}{{ base_path }}/images/{{ page.band.image }}{% endcapture %}
+<figure class="page-band">
+  <picture>
+    <source media="(max-width: 47.9375em)" srcset="{{ band }}_phone.jpg">
+    <img src="{{ band }}_1900.jpg" srcset="{{ band }}_1900.jpg 1930w, {{ band }}.jpg 3860w" sizes="100vw" width="3806" height="462" alt="{{ page.band.alt }}">
+  </picture>
+  {% if page.band.caption %}<figcaption><span>{{ page.band.caption }}</span></figcaption>{% endif %}
+</figure>

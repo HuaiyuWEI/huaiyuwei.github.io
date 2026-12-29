@@ -218,7 +218,7 @@ if (!document.documentElement.dataset.theme) {
 
 /* ---------------- formatting helpers ---------------- */
 
-const FONT_STACK = '-apple-system, ".SFNSText-Regular", "San Francisco", "Roboto", "Segoe UI", "Helvetica Neue", "Lucida Grande", Arial, sans-serif';
+const FONT_STACK = '-apple-system, ".SFNSText-Regular", "San Francisco", "Segoe UI", "Roboto", "Helvetica Neue", "Lucida Grande", Arial, sans-serif';
 
 function formatLatitude(value) {
   const deg = Math.abs(value).toFixed(1).replace(".0", "");

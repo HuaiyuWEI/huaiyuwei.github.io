@@ -8,9 +8,9 @@ html {
 }
 
 body {
-  margin: 0;
+  margin: 0 0 7.75em;               // room for the footer, until main.js sets its exact height
   padding: $masthead-height 0 0;
-  padding-bottom: 9em;
+  padding-bottom: 3em;
   color: $text-color;
   font-family: $global-font-family;
   line-height: 1.5;
@@ -115,6 +115,11 @@ blockquote {
 a {
   &:focus {
     @extend %tab-focus;
+  }
+
+  /* the frame is for the Tab key; after a mouse click it would only stay on */
+  &:focus:not(:focus-visible) {
+    outline: 0;
   }
 
   &:hover,

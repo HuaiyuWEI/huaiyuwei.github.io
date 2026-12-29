@@ -10,50 +10,53 @@ var $btn = $('#site-nav button');
 var $vlinks = $('#site-nav .visible-links');
 var $hlinks = $('#site-nav .hidden-links');
 
-var breaks = [];
+var navItems = $vlinks.children().get(); // the name first, then the pages in order
+var navWidth = -1;
 
+// Shows as many items as fit, from the left, and moves the rest behind the
+// button. Worked out afresh each time: the original moved one item per resize
+// event, so a phone turned sideways, or a window maximised in one step, kept
+// items hidden that had room.
 function updateNav() {
 
-  var availableSpace = $btn.hasClass('hidden') ? $nav.width() : $nav.width() - $btn.width() - 30;
+  var room = $nav.width();
 
-  // The visible list is overflowing the nav
-  if($vlinks.width() > availableSpace) {
+  // Phones report a resize whenever the address bar slides away
+  if (room === navWidth) {
+    return;
+  }
+  navWidth = room;
 
-    // Record the width of the list
-    breaks.push($vlinks.width());
+  // Put everything back, at its natural width, to measure it. Moving a link
+  // takes the keyboard focus away from it, so remember which one had it
+  var focused = document.activeElement;
+  $vlinks.append(navItems).css('width', 'max-content');
+  var widths = navItems.map(function(item) { return item.getBoundingClientRect().width; });
+  $vlinks.css('width', '');
 
-    // Move item to the hidden list
-    $vlinks.children('*:not(.masthead__menu-item--lg)').last().prependTo($hlinks);
+  var used = widths.reduce(function(sum, width) { return sum + width; }, 0);
+  var shown = navItems.length;
 
-    // Show the dropdown btn
-    if($btn.hasClass('hidden')) {
-      $btn.removeClass('hidden');
+  if (used > room) {
+    room -= $btn.outerWidth() + 14; // the button and a gap
+    used = widths[0];
+    shown = 1;
+    while (shown < widths.length && used + widths[shown] <= room) {
+      used += widths[shown];
+      shown += 1;
     }
-
-  // The visible list is not overflowing
-  } else {
-
-    // There is space for another item in the nav
-    if(availableSpace > breaks[breaks.length-1]) {
-
-      // Move the item to the visible list
-      $hlinks.children().first().appendTo($vlinks);
-      breaks.pop();
-    }
-
-    // Hide the dropdown btn if hidden list is empty
-    if(breaks.length < 1) {
-      $btn.addClass('hidden');
-      $hlinks.addClass('hidden');
-    }
+    $hlinks.append(navItems.slice(shown));
   }
 
-  // Keep counter updated
-  $btn.attr("count", breaks.length);
+  // No button when nothing is hidden
+  $btn.toggleClass('hidden', shown === navItems.length);
+  if (shown === navItems.length) {
+    $hlinks.addClass('hidden');
+    $btn.removeClass('close');
+  }
 
-  // Recur if the visible list is still overflowing the nav
-  if($vlinks.width() > availableSpace) {
-    updateNav();
+  if (focused !== document.activeElement && $nav[0].contains(focused)) {
+    focused.focus({ preventScroll: true });
   }
 
 }
@@ -70,3 +73,11 @@ $btn.on('click', function() {
 });
 
 updateNav();
+
+// Again when the text itself changes size, as with "Zoom Text Only" in Firefox
+if (window.ResizeObserver) {
+  new ResizeObserver(function() {
+    navWidth = -1;
+    updateNav();
+  }).observe(navItems[0].firstElementChild);
+}

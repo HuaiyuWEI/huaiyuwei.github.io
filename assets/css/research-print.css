@@ -157,20 +157,12 @@
     border-bottom: 0;
   }
 
-  /* no grey panel, which most printers leave out: the teal bar marks the list */
   .research-papers {
-    padding: 0 0 0 0.9em;
-    background: none;
-    border-radius: 0;
-  }
-
-  .research-papers h3 {
-    margin-bottom: 0.3em;
-    color: #444;
+    padding-top: 0.7em;
   }
 
   .research-papers li {
-    margin-top: 0.25em;
+    margin-top: 0.55em;
     font-size: 0.85em;
     line-height: 1.4;
   }
@@ -186,5 +178,12 @@
 
   #eddy-parameterization > .research-project__header {
     grid-column: 1 / -1;
+  }
+
+  /* level with the top of the figure, so without the line that parts the two
+     when the list is below it */
+  #eddy-parameterization > .research-papers {
+    padding-top: 0;
+    border-top: 0;
   }
 }
