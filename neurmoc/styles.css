@@ -747,6 +747,14 @@ button {
   scroll-margin-top: 82px;
 }
 
+/* moving with the keyboard: going up, the focused control stops below the
+   sticky strip, not under it; going down, its whole ring is in the window */
+.product-panel :is(button, input, summary),
+.cell-picker select,
+.tab-panel :is(a, button, select, input, summary, pre) {
+  scroll-margin: 66px 0 8px;
+}
+
 #about:focus-visible,
 #cite:focus-visible,
 #timeseries-panel:focus-visible {
@@ -761,6 +769,10 @@ button {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    /* room for the focus ring, which the scrolling row would cut off */
+    max-width: calc(100% + 8px);
+    margin: -4px;
+    padding: 4px;
   }
   .tab-bar-options::-webkit-scrollbar {
     display: none;
@@ -865,6 +877,18 @@ button {
   margin-bottom: 12px;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--hairline);
+}
+
+/* two maps side by side in a narrow window: the text above the buttons, not
+   squeezed in beside them */
+@media (max-width: 1100px) {
+  .panel-center-figure .panel-header {
+    flex-wrap: wrap;
+  }
+
+  .panel-center-figure .panel-header > div:first-child {
+    flex: 1 1 100%;
+  }
 }
 
 canvas,
@@ -1013,6 +1037,10 @@ canvas {
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
 }
 
+.citation-text a {
+  overflow-wrap: anywhere;
+}
+
 .bibtex-block {
   position: relative;
   margin: 0 0 10px;
@@ -1020,7 +1048,7 @@ canvas {
 
 .bibtex-block pre {
   margin: 0;
-  padding: 14px;
+  padding: 22px 14px 14px;   /* the first lines stay clear of the copy button */
   overflow-x: auto;
   border-radius: var(--radius-md);
   border: 1px solid var(--field-border);
@@ -1029,6 +1057,13 @@ canvas {
   font-family: Monaco, Consolas, "Lucida Console", monospace;
   font-size: 0.78rem;
   line-height: 1.5;
+}
+
+/* on a narrow phone the first line would still reach the copy button */
+@media (max-width: 380px) {
+  .bibtex-block pre {
+    padding-top: 44px;
+  }
 }
 
 .copy-button {
@@ -1395,6 +1430,18 @@ canvas {
   outline-offset: -2px;
 }
 
+/* on the filled button a teal ring could not be seen */
+.product-option.is-active:focus-visible,
+.sig-option.is-active:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+
+/* the frame is as wide as the caption above it: the buttons fill it */
+.product-option {
+  flex: 1 0 auto;
+}
+
 /* ---------------- v3 additions (2026-08-02) ---------------- */
 
 /* ---- theme toggle, at the right end of the site menu ---- */
@@ -1619,10 +1666,6 @@ canvas {
 /* ---- mean-state trend interpretation chip ---- */
 
 .trend-reading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
   margin: 0 0 8px;
   padding: 7px 14px;
   border-radius: var(--radius-md);
@@ -1655,6 +1698,7 @@ canvas {
 }
 
 .trend-reading .tr-sep {
+  margin: 0 10px;
   opacity: 0.6;
 }
 
@@ -1771,7 +1815,25 @@ canvas {
 }
 
 .sig-option {
+  min-width: max-content;
   font-size: 0.86rem;
   padding: 7px 13px;
   white-space: nowrap;
+}
+
+/* ---- print ---- */
+
+@media print {
+  /* a card may go on on the next sheet */
+  .top-panels-grid .panel {
+    height: auto;
+  }
+
+  /* browsers leave out backgrounds: keep the legend's color keys and the
+     chosen buttons */
+  .swatch,
+  .is-active {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }

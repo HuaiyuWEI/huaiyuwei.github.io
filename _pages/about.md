@@ -8,7 +8,7 @@ author_profile: true
 band:
   image: home_eddies
   alt: "Surface eddies in the Kuroshio Extension, east of Japan, in a 6-km simulation of the Pacific"
-  caption: "Surface eddies east of Japan in our 6-km Pacific simulation"
+  caption: "Surface eddies in the Kuroshio Extension, from our 6-km Pacific simulation"
 redirect_from:
   - /about/
   - /about.html

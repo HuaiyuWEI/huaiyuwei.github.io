@@ -157,7 +157,7 @@ const PLOT_COLORS = {
     grid: "rgba(230, 238, 247, 0.10)",
     zero: "rgba(230, 238, 247, 0.5)",
     mask: "#223043",
-    hatch: "rgba(235, 241, 247, 0.55)",
+    hatch: "rgba(60, 60, 60, 0.65)",      // as in light: the maps keep their pale colors
     hlOuter: "rgba(15, 26, 43, 0.9)",
     hlInner: "#f2f6fa",
     gap: "rgba(148, 163, 184, 0.16)",
@@ -180,7 +180,7 @@ const PLOT_COLORS = {
     lrpBias: "#94a3b3",
     lrpLand: [58, 70, 88],
     lrpOcean: [15, 26, 43],
-    lrpGrid: "rgba(190, 202, 216, 0.55)",
+    lrpGrid: "rgba(128, 138, 150, 0.8)",
   },
 };
 
@@ -337,7 +337,8 @@ function roundValue(value, digits = 2) {
 }
 
 function formatSigned(value, digits = 1) {
-  return `${value < 0 ? "−" : "+"}${Math.abs(value).toFixed(digits)}`;
+  const text = Math.abs(value).toFixed(digits);
+  return Number(text) === 0 ? text : `${value < 0 ? "−" : "+"}${text}`;
 }
 
 // Trend values run from ~0.001 to ~0.5 Sv/yr, so 2 decimals collapses the
@@ -348,8 +349,9 @@ function formatTrend(value, digits = 3) {
   return Number(text) === 0 ? (0).toFixed(digits) : text;
 }
 
+// half of an odd color range is not whole: the ticks of ±5 Sv are 5 and 2.5, not 5 and 3
 function formatColorbarTick(value, digits = 0) {
-  return Number(value).toFixed(digits);
+  return Number(value).toFixed(digits === 0 && !Number.isInteger(value) ? 1 : digits);
 }
 
 function buildYearAxisTicks(timeYears) {
@@ -748,9 +750,12 @@ function getCanvasLogicalSize(canvas) {
 function getCanvasPointer(canvas, event) {
   const rect = canvas.getBoundingClientRect();
   const logical = getCanvasLogicalSize(canvas);
+  // the drawing starts inside the canvas's border, and the pointer means the
+  // middle of its pixel: a cell can be only two or three pixels wide
+  const border = canvas.clientLeft;
   return {
-    x: ((event.clientX - rect.left) / rect.width) * logical.width,
-    y: ((event.clientY - rect.top) / rect.height) * logical.height,
+    x: ((event.clientX + 0.5 - rect.left - border) / (rect.width - 2 * border)) * logical.width,
+    y: ((event.clientY + 0.5 - rect.top - border) / (rect.height - 2 * border)) * logical.height,
   };
 }
 
@@ -785,6 +790,16 @@ function drawIntegerLatTicks(ctx, latitudes, indices, x0, cellW, axisY, labelY, 
     values.push(lat);
   }
   values = thinTicks(values, fs);
+  if (fs <= 1.6 && (10 / spacing) * cellW < 1.15 * ctx.measureText("30°N").width) {
+    values = values.filter((_, i) => i % 2 === 0);
+  }
+  // on phones the left half's last label would run into the right half's first
+  if (fs > 1.6 && hi <= BASIN_BOUNDARY + 1e-6 && values.length > 1 && hi - values[values.length - 1] < 12) {
+    values.pop();
+    if (values.length === 1) {
+      values.push(values[0] + 20);   // 70°S alone would be no scale
+    }
+  }
   values.forEach((lat) => {
     const local = (lat - first) / spacing + 0.5;   // in cell units
     if (local < -1e-6 || local > indices.length + 1e-6) {
@@ -797,6 +812,58 @@ function drawIntegerLatTicks(ctx, latitudes, indices, x0, cellW, axisY, labelY, 
     ctx.stroke();
     ctx.fillText(formatLatitude(lat), x, labelY);
   });
+}
+
+// the names lie on the maps, whose colors are the same in both themes: dark
+// letters with a soft white edge can be read on all of them
+function drawBasinNames(ctx, options, xLeft, xRight, y, font, fs) {
+  ctx.save();
+  ctx.font = font;
+  ctx.textAlign = "left";
+  ctx.fillStyle = PLOT_COLORS.light.ink;
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+  ctx.lineWidth = 4 * fs;
+  ctx.lineJoin = "round";
+  [[options.leftTitle, xLeft], [options.rightTitle, xRight]].forEach(([name, x]) => {
+    ctx.strokeText(name, x, y);
+    ctx.fillText(name, x, y);
+  });
+  ctx.restore();
+}
+
+// one cell of a map: it reaches a little under the next ones, or the page
+// would show through between them as fine lines, but not past the map's edge
+function fillCell(ctx, x, y, w, h, xEnd, yEnd) {
+  ctx.fillRect(x, y, Math.min(w + 2, xEnd - x), Math.min(h + 2, yEnd - y));
+}
+
+// a text that may contain a raised minus, as in yr⁻¹. The page shows the drawing
+// smaller than it is: on a screen whose pixels are larger than the letters'
+// strokes, that minus could fall between them, so there it gets a thin outline,
+// and so does a ¹ behind it. In ³, ⁶ and ⁹ an outline would fill the loops
+function fillRaisedText(ctx, text, x, y) {
+  ctx.fillText(text, x, y);
+  const at = text.indexOf("⁻");
+  const { canvas } = ctx;
+  const size = parseFloat(ctx.font) / 15.5;
+  const pixel = getCanvasLogicalSize(canvas).width / (canvas.clientWidth * (window.devicePixelRatio || 1));
+  const outline = Math.min(0.6 * size, pixel - 0.7 * size);
+  if (at < 0 || !(outline > 0)) {
+    return;
+  }
+  const width = (part) => ctx.measureText(part).width;
+  const start = x - (ctx.textAlign === "center" ? width(text) / 2 : ctx.textAlign === "right" ? width(text) : 0);
+  const from = start + width(text.slice(0, at));
+  const to = start + width(text.slice(0, at + (text[at + 1] === "¹" ? 2 : 1)));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(from, y - 20 * size, to - from, 25 * size);
+  ctx.clip();
+  ctx.strokeStyle = ctx.fillStyle;
+  ctx.lineWidth = outline;
+  ctx.lineJoin = "round";
+  ctx.strokeText(text, x, y);
+  ctx.restore();
 }
 
 // matplotlib/ColorBrewer RdBu_r anchors - the manuscript's diverging map
@@ -996,7 +1063,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   const fonts = plotFonts(fs);
   const theme = pc();
   const split = getBasinSplitInfo(latitudes);
-  const margins = { left: 84 * fs, right: 70 * fs, top: 26 * fs, bottom: 48 * fs };
+  const margins = { left: 84 * fs, right: 70 * fs, top: 30 * fs, bottom: 48 * fs };
   const gap = 18;
   const plotHeight = height - margins.top - margins.bottom;
   const ny = densities.length;
@@ -1019,7 +1086,8 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
       for (let localX = 0; localX < indices.length; localX += 1) {
         const globalX = indices[localX];
         ctx.fillStyle = valueToColor(values[j][globalX], options.clim);
-        ctx.fillRect(x0 + localX * cellW, margins.top + j * cellH, Math.ceil(cellW), Math.ceil(cellH));
+        fillCell(ctx, x0 + localX * cellW, margins.top + j * cellH, cellW, cellH,
+                 x0 + indices.length * cellW, margins.top + plotHeight);
       }
     }
     if (options.dotMask) {
@@ -1113,11 +1181,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   ctx.strokeRect(leftX0, margins.top, leftWidth, plotHeight);
   ctx.strokeRect(rightX0, margins.top, rightWidth, plotHeight);
 
-  ctx.fillStyle = theme.ink;
-  ctx.font = fonts.panel;
-  ctx.textAlign = "left";
-  ctx.fillText(options.leftTitle, leftX0 + 10, margins.top + 28 * fs);
-  ctx.fillText(options.rightTitle, rightX0 + 10, margins.top + 28 * fs);
+  drawBasinNames(ctx, options, leftX0 + 10, rightX0 + 10, margins.top + 28 * fs, fonts.panel, fs);
 
   ctx.fillStyle = theme.muted;
   ctx.font = fonts.tick;
@@ -1133,7 +1197,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
     if (idx < 0 || idx >= ny) {
       return;
     }
-    const y = margins.top + (idx + 0.5) * cellH + 4;
+    const y = margins.top + (idx + 0.5) * cellH + 5.8 * fs;   // 0.35 of the font size
     ctx.beginPath();
     ctx.moveTo(margins.left - 6, margins.top + (idx + 0.5) * cellH);
     ctx.lineTo(margins.left, margins.top + (idx + 0.5) * cellH);
@@ -1151,7 +1215,8 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
 
   ctx.textAlign = "center";
   ctx.font = fonts.title;
-  ctx.fillText(options.title, margins.left + (availableWidth + gap) / 2, 14 * fs);
+  const titleY = 19 * fs;   // clear of the canvas's edge, also for the raised -3 of kg m-3
+  ctx.fillText(options.title, margins.left + (availableWidth + gap) / 2, titleY);
 
   const cbW = 11 * fs;
   const cbX = width - margins.right + 24 * fs;
@@ -1160,7 +1225,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   for (let p = 0; p < cbH; p += 1) {
     const value = options.clim - (2 * options.clim * p) / cbH;
     ctx.fillStyle = valueToColor(value, options.clim);
-    ctx.fillRect(cbX, cbY + p, cbW, 1);
+    ctx.fillRect(cbX, cbY + p, cbW, Math.min(2, cbH - p));   // overlapping, as the cells
   }
   ctx.strokeStyle = theme.frame;
   ctx.strokeRect(cbX, cbY, cbW, cbH);
@@ -1171,12 +1236,13 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   const colorbarTicks = [options.clim, options.clim / 2, 0, -options.clim / 2, -options.clim];
   colorbarTicks.forEach((tickValue, idx) => {
     const y = cbY + (idx / (colorbarTicks.length - 1)) * cbH;
-    const baselineOffset = idx === 0 ? 10 : idx === colorbarTicks.length - 1 ? -2 : 4;
+    // the end numbers keep within the bar, the others are level with their value
+    const baselineOffset = fs * (idx === 0 ? 10.8 : idx === colorbarTicks.length - 1 ? 0 : 5.4);
     ctx.fillText(formatColorbarTick(tickValue, tickDigits), cbX + cbW + 4, y + baselineOffset);
   });
   if (options.colorbarTitle) {
     ctx.textAlign = "center";
-    ctx.fillText(options.colorbarTitle, cbX + cbW / 2, cbY - 6);
+    fillRaisedText(ctx, options.colorbarTitle, cbX + cbW / 2, titleY);
   }
 
   if (Number.isInteger(options.highlightX) && Number.isInteger(options.highlightY)) {
@@ -1223,7 +1289,7 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   const fonts = plotFonts(fs);
   const theme = pc();
   const split = getBasinSplitInfo(latitudes);
-  const margins = { left: 104 * fs, right: 70 * fs, top: 26 * fs, bottom: 48 * fs };
+  const margins = { left: 104 * fs, right: 70 * fs, top: 30 * fs, bottom: 48 * fs };
   const gap = 18;
   const ny = timeLabels.length;
   const plotHeight = height - margins.top - margins.bottom;
@@ -1247,7 +1313,8 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
       for (let localX = 0; localX < indices.length; localX += 1) {
         const globalX = indices[localX];
         ctx.fillStyle = valueToColor(values[rowIndex][globalX], options.clim);
-        ctx.fillRect(x0 + localX * cellW, margins.top + j * cellH, Math.ceil(cellW), Math.ceil(cellH));
+        fillCell(ctx, x0 + localX * cellW, margins.top + j * cellH, cellW, cellH,
+                 x0 + indices.length * cellW, margins.top + plotHeight);
       }
     }
   }
@@ -1260,11 +1327,7 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   ctx.strokeRect(leftX0, margins.top, leftWidth, plotHeight);
   ctx.strokeRect(rightX0, margins.top, rightWidth, plotHeight);
 
-  ctx.fillStyle = theme.ink;
-  ctx.font = fonts.panel;
-  ctx.textAlign = "left";
-  ctx.fillText(options.leftTitle, leftX0 + 10, margins.top + 28 * fs);
-  ctx.fillText(options.rightTitle, rightX0 + 10, margins.top + 28 * fs);
+  drawBasinNames(ctx, options, leftX0 + 10, rightX0 + 10, margins.top + 28 * fs, fonts.panel, fs);
 
   ctx.fillStyle = theme.muted;
   ctx.font = fonts.tick;
@@ -1295,7 +1358,7 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
       return;
     }
     const plotIdx = options.flipY ? ny - 1 - idx : idx;
-    const y = margins.top + (plotIdx + 0.5) * cellH + 4;
+    const y = margins.top + (plotIdx + 0.5) * cellH + 5.8 * fs;
     const label =
       typeof tick === "object"
         ? tick.label
@@ -1319,7 +1382,8 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
 
   ctx.textAlign = "center";
   ctx.font = fonts.title;
-  ctx.fillText(options.title, margins.left + (availableWidth + gap) / 2, 14 * fs);
+  const titleY = 19 * fs;   // clear of the canvas's edge, also for the raised -3 of kg m-3
+  fillRaisedText(ctx, options.title, margins.left + (availableWidth + gap) / 2, titleY);
 
   const cbW = 11 * fs;
   const cbX = width - margins.right + 24 * fs;
@@ -1328,7 +1392,7 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   for (let p = 0; p < cbH; p += 1) {
     const value = options.clim - (2 * options.clim * p) / cbH;
     ctx.fillStyle = valueToColor(value, options.clim);
-    ctx.fillRect(cbX, cbY + p, cbW, 1);
+    ctx.fillRect(cbX, cbY + p, cbW, Math.min(2, cbH - p));   // overlapping, as the cells
   }
   ctx.strokeStyle = theme.frame;
   ctx.strokeRect(cbX, cbY, cbW, cbH);
@@ -1339,12 +1403,13 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   const colorbarTicks = [options.clim, options.clim / 2, 0, -options.clim / 2, -options.clim];
   colorbarTicks.forEach((tickValue, idx) => {
     const y = cbY + (idx / (colorbarTicks.length - 1)) * cbH;
-    const baselineOffset = idx === 0 ? 10 : idx === colorbarTicks.length - 1 ? -2 : 4;
+    // the end numbers keep within the bar, the others are level with their value
+    const baselineOffset = fs * (idx === 0 ? 10.8 : idx === colorbarTicks.length - 1 ? 0 : 5.4);
     ctx.fillText(formatColorbarTick(tickValue, tickDigits), cbX + cbW + 4, y + baselineOffset);
   });
   if (options.colorbarTitle) {
     ctx.textAlign = "center";
-    ctx.fillText(options.colorbarTitle, cbX + cbW / 2, cbY - 6);
+    fillRaisedText(ctx, options.colorbarTitle, cbX + cbW / 2, titleY);
   }
 
   if (Number.isInteger(options.highlightX) && Number.isInteger(options.highlightY)) {
@@ -1665,8 +1730,8 @@ function drawTimeSeries() {
   const fGap = Math.round(16 * fs);
   // the trend readout is one long line: larger than the ticks, unless that would not fit a phone
   const fReadout = Math.min(Math.round(24 * fs), Math.floor((width - 40) / (0.52 * trendLabel.length)));
-  const xminYear = Math.floor(xYears[0]);
-  const xmaxYear = Math.ceil(xYears[xYears.length - 1]);
+  const xminYear = Math.ceil(xYears[0]);
+  const xmaxYear = Math.floor(xYears[xYears.length - 1]);
   // a year label as often as the width allows: about one and a half label widths apart
   const yearWidth = plotWidth / (xYears[xYears.length - 1] - xYears[0]);
   const majorStep = [1, 2, 4].find((step) => step * yearWidth >= 3.6 * fTick) || 8;
@@ -1727,7 +1792,7 @@ function drawTimeSeries() {
     ${trendDefined ? `<path d="${trendPath}" fill="none" stroke="${trendColor}" stroke-width="3.5" stroke-dasharray="12 8"></path>` : ""}
     ${state.timeIndex < nt - 1 ? `<line x1="${currentX}" y1="${margins.top}" x2="${currentX}" y2="${height - margins.bottom}" stroke="${theme.cursor}" stroke-width="1.5" stroke-dasharray="6 4"></line>` : ""}
     <text x="${22 * fs}" y="${margins.top + plotHeight / 2}" text-anchor="middle" font-size="${fTitle}" fill="${theme.muted}" transform="rotate(-90 ${22 * fs} ${margins.top + plotHeight / 2})">${plotSign < 0 ? "−Ψ" : "Ψ"} anomaly (Sv)</text>
-    <text x="${width - margins.right}" y="${margins.top - 0.4 * fReadout}" text-anchor="end" font-size="${fReadout}" fill="${trendColor}">
+    <text x="${width - margins.right}" y="${margins.top - (fs > 1.6 ? 0.7 : 0.4) * fReadout}" text-anchor="end" font-size="${fReadout}" fill="${trendColor}">
       ${trendLabel}
     </text>
     ${hasStd ? "" : `<text x="${margins.left + 8}" y="${fTitle}" font-size="${fTick}" fill="${theme.gapText}">Uncertainty unavailable here</text>`}
@@ -1829,7 +1894,7 @@ function hoverText(kind, latIdx, rowIdx) {
   if (kind === "hovmoller") {
     const timeIdx = d.dims.nt - 1 - rowIdx;
     const value = displayValueAt(timeIdx, state.densityIndex, latIdx);
-    return `${latText} · ${d.time_labels[timeIdx]}<br><strong>${Number.isFinite(value) ? `${deltaPrefix}${value.toFixed(2)} Sv` : "no data"}</strong>`;
+    return `${latText} · ${d.time_labels[timeIdx]}<br><strong>${Number.isFinite(value) ? `${deltaPrefix}${formatTrend(value, 2)} Sv` : "no data"}</strong>`;
   }
   const sigmaText = `σ₂ ${formatDensity(d.densities[rowIdx])}`;
   if (kind === "trend") {
@@ -1838,41 +1903,61 @@ function hoverText(kind, latIdx, rowIdx) {
       return `${latText} · ${sigmaText}<br><strong>no data</strong>`;
     }
     const sig = trendSigAt(rowIdx, latIdx);
-    return `${latText} · ${sigmaText}<br><strong>${slope.toFixed(3)} Sv yr⁻¹</strong>${sig ? "" : " (not significant)"}`;
+    return `${latText} · ${sigmaText}<br><strong>${formatTrend(slope)} Sv yr⁻¹</strong>${sig ? "" : " (not significant)"}`;
   }
   if (kind === "snapshot") {
     const value = displayValueAt(state.timeIndex, rowIdx, latIdx);
-    return `${latText} · ${sigmaText} · ${d.time_labels[state.timeIndex]}<br><strong>${Number.isFinite(value) ? `${deltaPrefix}${value.toFixed(2)} Sv` : "no data"}</strong>`;
+    return `${latText} · ${sigmaText} · ${d.time_labels[state.timeIndex]}<br><strong>${Number.isFinite(value) ? `${deltaPrefix}${formatTrend(value, 2)} Sv` : "no data"}</strong>`;
   }
   const value = meanStateYZ()[rowIdx][latIdx];
   if (!Number.isFinite(value)) {
     return `${latText} · ${sigmaText}<br><strong>no data</strong>`;
   }
-  return `${latText} · ${sigmaText}<br><strong>${value.toFixed(2)} Sv</strong> (mean state)`;
+  return `${latText} · ${sigmaText}<br><strong>${formatTrend(value, 2)} Sv</strong> (mean state)`;
+}
+
+// where the pointer was last seen on a map: { canvas, clientX, clientY }
+let hoverPoint = null;
+
+// render() calls this too: while the animation plays, the map under a resting
+// pointer changes
+function showHoverText() {
+  const { canvas, clientX, clientY } = hoverPoint;
+  const entry = hoverRegistry.get(canvas);
+  if (!entry || !state.data) {
+    return;
+  }
+  const { x, y } = getCanvasPointer(canvas, hoverPoint);
+  const hit = locateDualBasin(entry.geom, x, y);
+  if (!hit) {
+    controls.tooltip.hidden = true;
+    return;
+  }
+  controls.tooltip.innerHTML = hoverText(entry.kind, hit.latIdx, hit.rowIdx);
+  controls.tooltip.hidden = false;
+  // the stylesheet moves the text 12 px to the right and half its height up
+  const pad = 14;
+  const tw = controls.tooltip.offsetWidth;
+  const th = controls.tooltip.offsetHeight;
+  let left = clientX;
+  let top = clientY;
+  if (left + tw + pad * 2 > window.innerWidth) {
+    left = clientX - tw - pad * 2;
+  }
+  if (left < -8) {
+    // room on neither side, as on a phone: above the point
+    left = Math.max(-8, Math.min(clientX - tw / 2 - 12, window.innerWidth - tw - 20));
+    top -= th / 2 + pad;
+  }
+  top = Math.max(th / 2 + 4, Math.min(top, window.innerHeight - th / 2 - 4));
+  controls.tooltip.style.left = `${left}px`;
+  controls.tooltip.style.top = `${top}px`;
 }
 
 function bindHover(canvas) {
   canvas.addEventListener("mousemove", (event) => {
-    const entry = hoverRegistry.get(canvas);
-    if (!entry || !state.data) {
-      return;
-    }
-    const { x, y } = getCanvasPointer(canvas, event);
-    const hit = locateDualBasin(entry.geom, x, y);
-    if (!hit) {
-      controls.tooltip.hidden = true;
-      return;
-    }
-    controls.tooltip.innerHTML = hoverText(entry.kind, hit.latIdx, hit.rowIdx);
-    controls.tooltip.hidden = false;
-    const pad = 14;
-    const tw = controls.tooltip.offsetWidth;
-    let left = event.clientX;
-    if (left + tw + pad * 2 > window.innerWidth) {
-      left = event.clientX - tw - pad * 2;
-    }
-    controls.tooltip.style.left = `${left}px`;
-    controls.tooltip.style.top = `${event.clientY}px`;
+    hoverPoint = { canvas, clientX: event.clientX, clientY: event.clientY };
+    showHoverText();
   });
   canvas.addEventListener("mouseleave", () => {
     controls.tooltip.hidden = true;
@@ -1970,6 +2055,13 @@ function formatTickValue(value, step) {
 }
 
 
+
+// very small values are counted in 10⁻³, 10⁻⁶ or 10⁻⁹, and the axis label
+// says so: written out, 0.00000002 would run into that label
+function tickUnit(step, limit) {
+  const n = step < limit ? Math.min(3, Math.ceil(-Math.log10(step) / 3 - 1e-9)) : 0;
+  return { times: Math.pow(1000, n), name: ["", "10⁻³ ", "10⁻⁶ ", "10⁻⁹ "][n] };
+}
 
 // 256-step ramp, so the per-pixel loop below never interpolates
 let REDS_LUT = null;
@@ -2377,7 +2469,13 @@ function drawLrpMaps(cell) {
 
     // the explained cell's latitude - curved in this projection, so it is
     // projected point by point rather than drawn as a straight rule
-    ctx.strokeStyle = theme.ink;
+    if (theme !== PLOT_COLORS.light) {   // a soft white edge, for the dark land
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.lineWidth = 4 * fs;
+      strokeGeoLine(parallel(targetLat));
+    }
+    ctx.strokeStyle = PLOT_COLORS.light.ink;   // the ocean is pale in both themes
     ctx.lineWidth = 1.5 * fs;
     ctx.setLineDash([8 * fs, 3 * fs, 2 * fs, 3 * fs]);
     strokeGeoLine(parallel(targetLat));
@@ -2428,6 +2526,7 @@ function drawLrpMaps(cell) {
   ctx.font = `${Math.round(13.5 * fs)}px ${FONT_STACK}`;
   ctx.textAlign = "left";
   const step = niceStep(cell.clim99, 4);
+  const unit = tickUnit(step, 0.0001);
   for (let v = 0; v <= cell.clim99 + 1e-12; v += step) {
     const y = cbTop + cbH * (1 - v / cell.clim99);
     ctx.beginPath();
@@ -2435,18 +2534,26 @@ function drawLrpMaps(cell) {
     ctx.lineTo(cbX + cbW + 4 * fs, y);
     ctx.strokeStyle = theme.ink;
     ctx.stroke();
-    ctx.fillText(formatTickValue(v, step), cbX + cbW + 7 * fs, y + 4 * fs);
+    ctx.fillText(formatTickValue(v * unit.times, step * unit.times), cbX + cbW + 7 * fs, y + 4 * fs);
   }
 
-  const barLabel = "Mean |relevance| (Sv per mascon)";
-  const barPx = fitPx(ctx, barLabel, cbH, Math.round(14 * fs));
+  const barLabel = `Mean |relevance| (${unit.name}Sv per mascon)`;
+  const fullPx = Math.round(14 * fs);
+  const barPx = fitPx(ctx, barLabel, cbH, fullPx);
   ctx.save();
-  ctx.translate(cbX + cbW + 44 * fs + barPx, cbTop + cbH / 2);
-  ctx.rotate(Math.PI / 2);
-  ctx.textAlign = "center";
   ctx.fillStyle = theme.ink;
-  ctx.font = `${barPx}px ${FONT_STACK}`;
-  ctx.fillText(barLabel, 0, 0);
+  if (barPx < 0.8 * fullPx) {
+    // on a phone it would be too small to read beside the bar: under the maps
+    ctx.font = `${fullPx}px ${FONT_STACK}`;
+    ctx.textAlign = "right";
+    fillRaisedText(ctx, barLabel, width - 14 * fs, height - 10 * fs);
+  } else {
+    ctx.translate(cbX + cbW + 44 * fs + barPx, cbTop + cbH / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.textAlign = "center";
+    ctx.font = `${barPx}px ${FONT_STACK}`;
+    fillRaisedText(ctx, barLabel, 0, 0);
+  }
   ctx.restore();
 }
 
@@ -2479,14 +2586,17 @@ function drawLrpProfile(cell) {
     peak = 1;
   }
   const step = niceStep(peak * 1.12, 4);
+  const unit = tickUnit(step, 0.0001);
   const yMax = Math.ceil((peak * 1.12) / step) * step;
 
   const basePx = Math.round(15.5 * fs);
   const margins = { left: 78 * fs, right: 14 * fs, top: 54 * fs, bottom: 46 * fs };
   const plotW = width - margins.left - margins.right;
   const plotH = height - margins.top - margins.bottom;
-  const latMin = bands.latitude[0];
-  const latMax = bands.latitude[nBand - 1];
+  // as wide as the maps, so that every latitude they offer has its place
+  const { latitudes } = state.data;
+  const latMin = Math.min(bands.latitude[0], latitudes[0]);
+  const latMax = Math.max(bands.latitude[nBand - 1], latitudes[latitudes.length - 1]);
   const toX = (lat) => margins.left + ((lat - latMin) / (latMax - latMin)) * plotW;
   const toY = (v) => margins.top + plotH - (v / yMax) * plotH;
 
@@ -2567,7 +2677,7 @@ function drawLrpProfile(cell) {
   });
   ctx.textAlign = "right";
   for (let v = 0; v <= yMax + 1e-12; v += step) {
-    ctx.fillText(formatTickValue(v, step), margins.left - 6 * fs, toY(v) + 4 * fs);
+    ctx.fillText(formatTickValue(v * unit.times, step * unit.times), margins.left - 6 * fs, toY(v) + 4 * fs);
   }
 
   ctx.fillStyle = theme.ink;
@@ -2578,13 +2688,15 @@ function drawLrpProfile(cell) {
   ctx.font = `${Math.round(14 * fs)}px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.fillText("Latitude", margins.left + plotW / 2, height - 8 * fs);
-  const yLabel = "Mean |relevance| (Sv per mascon)";
+  const yLabel = `Mean |relevance| (${unit.name}Sv per mascon)`;
   ctx.save();
   ctx.translate(18 * fs, margins.top + plotH / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = theme.ink;
-  ctx.font = `${fitPx(ctx, yLabel, plotH, Math.round(14 * fs))}px ${FONT_STACK}`;
-  ctx.fillText(yLabel, 0, 0);
+  // on phones the name may be longer than the axis, but it ends below the letter D
+  const room = fs > 1.2 ? Math.min(1.5 * plotH, 2 * (margins.top + plotH / 2 - 20 * fs)) : plotH;
+  ctx.font = `${fitPx(ctx, yLabel, room, Math.round(14 * fs))}px ${FONT_STACK}`;
+  fillRaisedText(ctx, yLabel, 0, 0);
   ctx.restore();
 
   drawLrpLegend(ctx, fs, margins.left + plotW / 2, 20 * fs,
@@ -2638,22 +2750,12 @@ function drawLrpAccounting(cell) {
 
   // The attribution is for the DEFAULT combination, so the curve it must
   // account for is the default reconstruction - not whichever product the
-  // visitor has selected above. Demeaned over the same window the exporter
-  // demeaned the terms over.
+  // visitor has selected above. The four terms add up to it exactly (it is
+  // demeaned, as they are), while the stored series has steps of 0.005 Sv,
+  // which would show as a staircase where the signal is small.
   const target = new Float64Array(nTime);
-  let sum = 0;
-  let count = 0;
   for (let t = 0; t < nTime; t += 1) {
-    const value = predAtCombo(0, t, state.densityIndex, state.latitudeIndex);
-    target[t] = value;
-    if (Number.isFinite(value)) {
-      sum += value;
-      count += 1;
-    }
-  }
-  const mean = count ? sum / count : 0;
-  for (let t = 0; t < nTime; t += 1) {
-    target[t] -= mean;
+    target[t] = cell.terms.reduce((sum, row) => sum + row[t], 0);
   }
 
   let limit = 0;
@@ -2668,6 +2770,7 @@ function drawLrpAccounting(cell) {
     limit = 1;
   }
   const step = niceStep(limit * 1.1, 3);
+  const unit = tickUnit(step, 0.01);
   limit = Math.ceil((limit * 1.1) / step) * step;
 
   const basePx = Math.round(15.5 * fs);
@@ -2749,7 +2852,7 @@ function drawLrpAccounting(cell) {
   }
   ctx.textAlign = "right";
   for (let v = -limit; v <= limit + 1e-12; v += step) {
-    ctx.fillText(formatTickValue(v, step), margins.left - 6 * fs, toY(v) + 4 * fs);
+    ctx.fillText(formatTickValue(v * unit.times, step * unit.times), margins.left - 6 * fs, toY(v) + 4 * fs);
   }
 
   ctx.fillStyle = theme.ink;
@@ -2760,13 +2863,13 @@ function drawLrpAccounting(cell) {
   ctx.font = `${Math.round(14 * fs)}px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.fillText("Year", margins.left + plotW / 2, height - 8 * fs);
-  const yLabel = "Relevance contributions (Sv)";
+  const yLabel = `Relevance contributions (${unit.name}Sv)`;
   ctx.save();
   ctx.translate(18 * fs, margins.top + plotH / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.fillStyle = theme.ink;
-  ctx.font = `${fitPx(ctx, yLabel, plotH, Math.round(14 * fs))}px ${FONT_STACK}`;
-  ctx.fillText(yLabel, 0, 0);
+  ctx.font = `${fitPx(ctx, yLabel, fs > 1.2 ? 1.5 * plotH : plotH, Math.round(14 * fs))}px ${FONT_STACK}`;
+  fillRaisedText(ctx, yLabel, 0, 0);
   ctx.restore();
 
   drawLrpLegend(ctx, fs, margins.left + plotW / 2, 20 * fs, [
@@ -3246,6 +3349,9 @@ function render() {
   updatePresetHighlight();
   renderLrp();
   scheduleUrlUpdate();
+  if (!controls.tooltip.hidden) {
+    showHoverText();
+  }
 }
 
 // light up the preset button matching the current cell (if any)
@@ -3316,6 +3422,10 @@ function bindCanvasInteractions() {
     announceSelection();
   });
   bindHover(hovmollerCanvas);
+  // a finger that scrolls on sends no "mouseleave"
+  ["scroll", "resize"].forEach((name) => window.addEventListener(name, () => {
+    controls.tooltip.hidden = true;
+  }, { passive: true }));
 }
 
 function nearestLatIndex(target) {

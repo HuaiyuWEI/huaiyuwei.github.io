@@ -36,9 +36,9 @@ WHY THE ACCOUNTING IS DEMEANED
     removes it, and the stabilizer remainder is zero under LRP-0 with
     epsilon = 0 - measured at 2e-15 Sv, i.e. summation round-off, and
     asserted below against that floor. What is left is exactly what
-    this file stores, and it sums to the demeaned reconstruction the
-    viewer already plots. Demeaning is over the DISPLAYED window, so the
-    viewer must demean its own target series over the same months.
+    this file stores, and it sums to the demeaned reconstruction.
+    Demeaning is over the DISPLAYED window. The viewer draws the sum of
+    these terms as the NeurMOC curve of its accounting figure.
 
 ONE COMBINATION ONLY
     LRP relevance depends on the input values, so it is a property of one
