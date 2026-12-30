@@ -4,8 +4,10 @@ Browser-based viewer for the NeurMOC reconstruction (published at
 https://huaiyuwei.github.io/neurmoc/). Vanilla HTML/CSS/JS, no build step.
 
 Updated 2026-09-10 to the m26r8 reference network (PCAinY64 ResNet
-192x96x48 swish): the reconstruction is the overturning **anomaly**
-relative to 2004–2009 (GRACE convention), the trend statistics use the
+192x96x48 swish) and 2026-09-25 to record-mean-removed anomalies: the
+reconstruction is the overturning **anomaly** relative to its own April
+2003–December 2024 mean at each latitude-density point (as in the released
+`NeurMOC_data` files), the trend statistics use the
 serial-correlation-aware budget with product-specific GRACE-noise coverage,
 the monthly product and GRACE uncertainties are time-dependent, and the viewer
 carries **all eight production input combinations** so visitors can switch
@@ -21,8 +23,9 @@ inputs.
   A "difference vs. default" toggle switches the anomaly heatmaps to
   selected − default.
 - The RAPID moored-array anomaly overlaid on the 26.5°N time series
-  (same 2004–2009 reference-period convention and 2-year filter — the project's standard
-  RAPID protocol), plus a chip that reads the local trend against the
+  (same 2-year filter, following the project's standard RAPID protocol; the
+  reconstruction and RAPID are both shown relative to their means over the
+  shared months), plus a chip that reads the local trend against the
   mean-state sign (a positive trend on a negative cell = weakening).
 - Light/dark theme (floating toggle, persisted) and shareable URLs: the
   selected products, cell, month, color limit, diff mode, and significance
@@ -67,17 +70,17 @@ Hovering over any heatmap shows a value readout; clicking selects the cell.
   reconstructions, `trend_error_budget.npz`, `grace_noise_budget.npz`, and the
   m26r8 `insitu_v6/rapid/Rapid_LPF.npz` record)
   and writes:
-  - `data/neurmoc_meta.json` (~280 KB): axes, exact month labels, baseline
-    mean state, per-combination anomaly means, trend statistics (point +
-    FDR masks), product-axis labels, the RAPID 26.5°N anomaly series, and
-    the binary descriptors.
+  - `data/neurmoc_meta.json` (~140 KB): axes, exact month labels, baseline
+    mean state, trend statistics (point + FDR masks), product-axis labels,
+    the RAPID 26.5°N anomaly series, and the binary descriptors.
   - `data/neurmoc_core.bin` (~2.6 MB): int16 at 0.005 Sv — the default
     combination's anomaly cube `pred[t,k,j]` followed by its total
     uncertainty; enough to render the page.
   - `data/neurmoc_combos.bin` (~9.2 MB): the seven other combinations
     `pred[c,t,k,j]` (index = obp·4 + ssh·2 + wind), downloaded when a
     non-default product is first selected. NaN cells encode as int16 min.
-  - refreshed copies of `NeurMOC_data.mat` / `.nc` for the download links.
+  - copies of the released `NeurMOC_data.mat` / `.nc` (record mean removed)
+    for the download links.
 - `data/neurmoc_trends.bin` (~200 KB) — per-combination trend statistics
   from the pipeline's `scripts/18_combination_trends.py`: float32
   `slope[c,k,j]`, float32 half-width of the ±2σ interval, then the
@@ -101,8 +104,12 @@ Regenerate the pipeline products with `scripts/run_stages_12_15_RealWorld.py`
 (it runs stage 14 for every required product combination and stage 15 for the
 mapping/product budget), run Stage 16 for the desired product-specific
 GRACE-noise estimates, then Stage 18 for per-combination trend statistics.
-Refresh `NeurMOC_data.mat`/`.nc` with `scripts/fig02_real_world_test.py`.
+Refresh the RealWorld folder's `NeurMOC_data.mat`/`.nc`, whose anomalies are
+still relative to 2004–2009, with `scripts/fig02_real_world_test.py`.
 These are export operations; MATLAB scripts produce the manuscript figures.
+The downloads are the released files in the pipeline's `PublicVersion/data`,
+which have the record mean removed; update them separately, as the script
+stops if they differ from the default reconstruction it shows.
 Use an activated `neurmoc` Python environment so its scientific libraries
 and native-library search paths are available. From this directory:
 

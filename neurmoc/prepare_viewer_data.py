@@ -4,8 +4,8 @@ Reads the m26r8 reference-network products from the pipeline's RealWorld
 folder and emits the files consumed by app.js:
 
 - ``data/neurmoc_meta.json``: axes, exact month labels, the 2004-2009
-  model-baseline mean state, per-combination anomaly means, trend
-  statistics (serial-correlation-aware, +-2 sigma, with the FDR mask),
+  model-baseline mean state, trend statistics
+  (serial-correlation-aware, +-2 sigma, with the FDR mask),
   the GRACE-gap window, product-axis labels, the RAPID 26.5N observed
   anomaly series (for the time-series overlay), and the binary
   descriptors.
@@ -22,8 +22,9 @@ folder and emits the files consumed by app.js:
   [GRACE JPL, GRACE CSR] x [DUACS, NASA-SSH] x [CCMP, ERA5] (8
   combinations; the GSFC mascons are tested in the manuscript but
   excluded from the observing-system ensemble); index 0 is
-  the default (JPL + DUACS + CCMP), whose trimmed series must match the
-  NeurMOC_data export bit-for-bit (validated here).
+  the default (JPL + DUACS + CCMP), whose trimmed series, before its
+  record mean is removed, must match the RealWorld folder's NeurMOC_data
+  export bit-for-bit (validated here).
 
 All combinations are aligned on the default export's edge-trimmed month
 axis using each file's explicit ``time_month`` labels (which also fixes
@@ -159,8 +160,9 @@ def load_rapid_series(rapid_path: Path) -> dict:
     (decimal-year bounds; RAPID starts 2004-04, so the effective window
     is Apr 2004 - Dec 2009), THEN trim EDGE_MONTHS from each end. The
     stored series is already 2-year low-pass filtered like the
-    reconstruction, so the two curves are directly comparable anomalies
-    on the same reference period.
+    reconstruction. Their reference periods differ (the reconstruction
+    is relative to its own record mean), so the viewer shows both curves
+    relative to their means over the shared months.
 
     The uncertainty band is the McCarthy et al. per-deployment-era
     observational error (0.9 Sv; 1.0 for 2005-2006; 1.3 for 2007-2008),
@@ -588,13 +590,16 @@ def main(cfg: Config) -> None:
         "units": "Sv",
         "convention": {
             "quantity": "overturning-streamfunction ANOMALY",
-            "reference_period": "2004-01 to 2009-12",
-            "note": ("The reconstruction is the anomaly relative to the "
-                     "Jan 2004 - Dec 2009 mean, matching the GRACE "
-                     "convention; the mean-state panel shows the training "
-                     "model's 2004-2009 baseline alone for orientation. "
-                     "The local time-series panel additionally removes the "
-                     "display-period mean (RAPID-overlap mean at RAPID)."),
+            "reference_period": f"{canonical[0]} to {canonical[-1]}",
+            "note": ("Each combination is the departure from its own mean "
+                     "over the reference period at each latitude-density "
+                     "point, as in the released NeurMOC_data files. The "
+                     "network's satellite inputs are anomalies relative to "
+                     "their Jan 2004 - Dec 2009 means (GRACE convention). "
+                     "The mean-state panel shows the training model's "
+                     "2004-2009 baseline alone for orientation. At the RAPID "
+                     "location the local time-series panel is relative to the "
+                     "mean over the months shared with RAPID instead."),
             "uncertainty": uncertainty_definition,
         },
         "dimensions": {"combos": len(combos), "time": nt,

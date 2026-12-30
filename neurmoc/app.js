@@ -1520,14 +1520,14 @@ function drawTimeSeries() {
   }
   // Manuscript display convention (ZERO_BIAS in Fig_real_world.m): the
   // plotted series is an anomaly relative to its OWN mean over the window on
-  // screen, not relative to 2004-2009. The window is the RAPID overlap when
-  // the observations are drawn - Fig. 4 demeans BOTH series over the exactly
-  // matched months, since the offset between RAPID's reference frame and the
-  // reconstruction's is undefined - and the whole displayed record otherwise
-  // (Fig. 5: "anomaly relative to its temporal mean over the displayed
-  // period"). One constant is removed from BOTH curves rather than each
-  // being demeaned separately, so the offset between two product
-  // combinations, which is what that comparison exists to show, survives.
+  // screen. The window is the RAPID overlap when the observations are drawn -
+  // Fig. 4 demeans BOTH series over the exactly matched months, since the
+  // offset between RAPID's reference frame and the reconstruction's is
+  // undefined - and the whole displayed record otherwise (Fig. 5: "anomaly
+  // relative to its temporal mean over the displayed period"). The stored
+  // series already have their own whole-record means removed, so this step
+  // matters only at the RAPID location. One constant, the selected
+  // combination's, is removed from BOTH curves.
   const showRapid = isRapidCell();
   const rapidRows = showRapid && d.rapid
     ? d.rapid.time_index.filter(
