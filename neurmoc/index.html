@@ -33,7 +33,7 @@ layout: null
   <link rel="icon" href="/favicon.ico" sizes="32x32">
   <link rel="icon" href="/images/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="./styles.css?v=2026-12-29a">
+  <link rel="stylesheet" href="./styles.css?v=2026-12-29b">
 </head>
 <body>
   <noscript>
@@ -80,10 +80,21 @@ layout: null
             and Southern Oceans. Explore two decades of variability and trends, compare input datasets,
             and see which observations inform the reconstruction.
           </p>
-          <p class="hero-copy">
-            This tool was created to make our recent results accessible and promote use of the reconstructed data.
-            Claude Code was used to help build the tool. Choose a point on a map to see its reconstructed MOC time series.
-          </p>
+          <!-- filled in by app.js from the default reconstruction's trends; shown once the numbers are there -->
+          <div class="hero-findings" id="hero-findings" hidden>
+            <p class="hero-findings-title" id="hero-findings-title">Trends over 2003&ndash;2024, in Sv per decade (&plusmn;2&sigma;)</p>
+            <div class="hero-findings-list" role="group" aria-labelledby="hero-findings-title">
+              <button class="finding" type="button" data-preset="amoc40" title="Show this location">
+                <strong class="finding-value"></strong><span class="finding-place">Atlantic overturning, 40&deg;N</span>
+              </button>
+              <button class="finding" type="button" data-preset="somid" title="Show this location">
+                <strong class="finding-value"></strong><span class="finding-place">Southern Ocean mid-depth cell, 53&deg;S</span>
+              </button>
+              <button class="finding" type="button" data-preset="abyssal" title="Show this location">
+                <strong class="finding-value"></strong><span class="finding-place">Southern Ocean abyssal cell, 65&deg;S</span>
+              </button>
+            </div>
+          </div>
           <div class="hero-actions">
             <a class="action-button action-primary" href="https://doi.org/10.22541/essoar.15004679/v1" target="_blank" rel="noopener">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm8 1.5V8h4.5L14 3.5zM8 12h8v1.6H8V12zm0 4h8v1.6H8V16z"/></svg>
@@ -96,7 +107,7 @@ layout: null
           </div>
         </div>
         <a class="hero-figure" id="hero-figure" href="#v=method" title="Open the How it works tab">
-          <img src="../images/global_moc_from_space.gif" alt="How NeurMOC works: satellites measure ocean bottom pressure, sea surface height, and surface wind, and a neural network turns them into the overturning circulation" width="1600" height="900">
+          <img src="../images/global_moc_from_space.gif" alt="How NeurMOC works: satellites measure ocean bottom pressure, sea surface height, and surface wind, and a neural network turns them into the overturning circulation" width="1600" height="900" loading="lazy">
         </a>
       </div>
     </section>
@@ -118,36 +129,26 @@ layout: null
                 data-tab="about" aria-controls="tab-about" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg><span>About &amp; cite</span></button>
         </div>
       </div>
-      <p class="tab-hint">Choose a location on a map, then explore it across the tabs.</p>
-
-      <article class="panel product-panel" id="product-panel">
-        <div class="panel-header">
-          <div>
-            <h2>Compare input datasets</h2>
-            <p>See how different estimates of pressure, sea level, and wind affect the results.
-               Selected: <strong id="product-combo-label">&hellip;</strong></p>
-            <details class="method-note">
-              <summary>Which inputs are the default?</summary>
-              <p>JPL ocean bottom pressure, DUACS sea level, and CCMP wind define the primary reconstruction.
-                 The other combinations show sensitivity to dataset choice; they are not independent observations of overturning.</p>
-            </details>
-          </div>
-        </div>
-        <div class="product-row">
+      <div class="control-row" id="control-row">
+      <article class="panel product-panel" id="product-panel" aria-label="Compare input datasets">
+        <!-- phones: the choice is folded into this one line (styles.css) -->
+        <button class="product-fold" id="product-fold" type="button" aria-expanded="false" aria-controls="product-row">
+          <span>Input datasets: <strong id="product-combo-label">&hellip;</strong></span>
+        </button>
+        <div class="product-row" id="product-row">
           <div class="product-bar" id="product-bar" role="group" aria-label="Input product selection"></div>
           <div class="panel-tools">
             <label class="diff-toggle" title="Show each anomaly panel as the selected combination minus the default one">
               <input type="checkbox" id="diff-toggle" disabled>
               <span>Difference vs. default</span>
             </label>
-            <button class="tool-button" id="share-view" type="button">Copy link to this view</button>
           </div>
         </div>
         <p class="product-note" id="product-note" role="status" aria-live="polite" aria-atomic="true" hidden></p>
       </article>
 
       <section class="cell-picker" id="cell-picker" aria-labelledby="cell-picker-title">
-        <div>
+        <div class="cell-picker-title">
           <strong id="cell-picker-title">Selected location</strong>
           <span>Choose a latitude and water-density level.</span>
         </div>
@@ -161,7 +162,12 @@ layout: null
             <select id="cell-density-select"></select>
           </label>
         </div>
+        <button class="tool-button share-button" id="share-view" type="button" title="Copy a link to this view">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12a3.1 3.1 0 0 1 3.1-3.1h4V7H7a5 5 0 0 0 0 10h4v-1.9H7A3.1 3.1 0 0 1 3.9 12zM8 13h8v-2H8v2zm9-6h-4v1.9h4a3.1 3.1 0 0 1 0 6.2h-4V17h4a5 5 0 0 0 0-10z"/></svg>
+          <span class="share-label" id="share-view-label">Copy link</span>
+        </button>
       </section>
+      </div>
       <p class="sr-only" id="viewer-status" role="status" aria-live="polite" aria-atomic="true"></p>
 
 
@@ -172,43 +178,47 @@ layout: null
           <div class="panel-header">
             <div>
               <h2>Trend, 2003&ndash;2024</h2>
-              <p>Hatching marks trends that do not pass the selected significance test.
-                 White dots mark counterclockwise circulation (mostly the abyssal cell), where a positive trend means weakening.</p>
-               <p class="prose-note" data-trend-budget-notice role="status" hidden></p>
-              <details class="method-note">
-                <summary>How significance is assessed</summary>
-                 <p><strong>Local</strong> checks whether a trend's &plusmn;2&sigma; uncertainty interval excludes zero.
-                    <strong>Map-wide (FDR)</strong> adds a false discovery rate check for testing many locations at once.
-                    This extra check can reduce the area marked significant. Both rely on approximate uncertainty estimates.</p>
-              </details>
             </div>
-            <div class="sig-control" id="sig-control" role="group" aria-label="Significance test">
-              <span class="sig-caption">Significance</span>
-              <div class="sig-buttons">
-                <button class="sig-option is-active" type="button" data-sig="point" aria-pressed="true">Local</button>
-                <button class="sig-option" type="button" data-sig="fdr" aria-pressed="false">Map-wide (FDR)</button>
-              </div>
+          </div>
+          <!-- beside the title on wide screens, under the legend on narrow ones (styles.css) -->
+          <div class="sig-control" id="sig-control" role="group" aria-label="Significance test">
+            <span class="sig-caption">Significance</span>
+            <div class="sig-buttons">
+              <button class="sig-option is-active" type="button" data-sig="point" aria-pressed="true">Local</button>
+              <button class="sig-option" type="button" data-sig="fdr" aria-pressed="false">Map-wide (FDR)</button>
             </div>
           </div>
           <canvas id="trend-canvas" width="1200" height="520" role="img" aria-label="Linear trend heatmap"></canvas>
+          <ul class="map-legend" aria-label="Legend of the trend map">
+            <li><span class="key key-hatch" aria-hidden="true"></span>not significant</li>
+            <li><span class="key key-dash" aria-hidden="true"></span>cell cores: density of the strongest mean overturning</li>
+            <li><span class="key key-dots" aria-hidden="true"></span>counterclockwise mean circulation: a positive trend means weakening</li>
+          </ul>
+          <p class="prose-note" data-trend-budget-notice role="status" hidden></p>
+          <details class="method-note">
+            <summary>How significance is assessed</summary>
+             <p><strong>Local</strong> checks whether a trend's &plusmn;2&sigma; uncertainty interval excludes zero.
+                <strong>Map-wide (FDR)</strong> adds a false discovery rate check for testing many locations at once.
+                This extra check can reduce the area marked significant. Both rely on approximate uncertainty estimates.</p>
+          </details>
         </article>
 
 <article class="panel panel-center-figure">
           <div class="panel-header">
             <div>
               <h2>Reference circulation</h2>
-              <p>The climate model's mean circulation, shown for orientation &mdash; not an estimate of the observed ocean mean.</p>
-              <details class="method-note">
-                <summary>Reading the maps and units</summary>
-                <p>AMOC denotes Atlantic overturning; SMOC denotes Southern Ocean overturning.
-                   The vertical axis follows water density (&sigma;&#8322;), with denser water toward the bottom.
-                   Transport is measured in Sverdrups: 1 Sv is one million cubic meters per second.</p>
-                <p>This reference is the ACCESS model's 2004&ndash;2009 mean. Red shows clockwise circulation;
-                   blue shows counterclockwise circulation.</p>
-              </details>
             </div>
           </div>
           <canvas id="section-canvas" width="1200" height="520" role="img" aria-label="Time-mean overturning streamfunction heatmap"></canvas>
+          <p class="map-caption">The climate model's mean circulation for 2004&ndash;2009, shown for orientation &mdash; not an estimate of the observed ocean mean.
+             Red shows clockwise circulation; blue shows counterclockwise circulation.</p>
+          <details class="method-note">
+            <summary>Reading the maps and units</summary>
+            <p>AMOC denotes Atlantic overturning; SMOC denotes Southern Ocean overturning.
+               The vertical axis follows water density (&sigma;&#8322;), with denser water toward the bottom.
+               Transport is measured in Sverdrups: 1 Sv is one million cubic meters per second.</p>
+            <p>This reference is the ACCESS model's 2004&ndash;2009 mean.</p>
+          </details>
         </article>
 
 <article class="panel panel-full-row" id="timeseries-panel" tabindex="-1" aria-labelledby="timeseries-heading">
@@ -221,9 +231,9 @@ layout: null
                  <p>The solid line shows changes over time; the dashed line summarizes the trend.
                     Shading and the &plusmn; value give estimated uncertainty (&plusmn;2&sigma;).
                     Color shows the direction of change, not its significance.</p>
-                 <p>Series are centered to compare variability. Where the circulation is counterclockwise (white dots on the map), the sign is flipped
+                 <p>All series are two-year low-pass filtered and centered to compare variability. Where the circulation is counterclockwise (white dots on the map), the sign is flipped
                     so a downward trend still means weakening. At the RAPID location, orange shows direct
-                    observations and their reported uncertainty. The vertical gray strip marks the gap between satellite missions.</p>
+                    observations and their annual uncertainty. The vertical gray strip marks the gap between satellite missions.</p>
               </details>
             </div>
           </div>
@@ -241,7 +251,7 @@ layout: null
             <span class="legend-item" role="listitem"><span class="swatch swatch-uncertainty" id="legend-uncertainty-swatch" aria-hidden="true"></span>Uncertainty (&plusmn;2&sigma;)</span>
             <span class="legend-item" role="listitem"><span class="swatch swatch-trend" id="legend-trend-swatch" aria-hidden="true"></span>Trend</span>
             <span class="legend-item" role="listitem" id="legend-default" hidden><span class="swatch swatch-default" aria-hidden="true"></span>Default reconstruction</span>
-            <span class="legend-item" role="listitem" id="legend-rapid" hidden><span class="swatch swatch-rapid" aria-hidden="true"></span>RAPID observations</span>
+            <span class="legend-item" role="listitem" id="legend-rapid" hidden><span class="swatch swatch-rapid" aria-hidden="true"></span>RAPID observations (&plusmn; annual uncertainty)</span>
             <span class="legend-item" role="listitem"><span class="swatch swatch-gap" aria-hidden="true"></span>Satellite gap</span>
           </div>
           <p class="prose-note" id="monthly-band-note" hidden>Shading shows uncertainty around the gray default reconstruction, not the selected dataset combination.</p>
@@ -263,6 +273,10 @@ layout: null
             <article class="summary-card">
               <span class="summary-label" title="Root-mean-square of the default reconstruction&#39;s monthly &plusmn;2&sigma; uncertainty over April 2003 &ndash; December 2024">Typical uncertainty (&plusmn;2&sigma;)</span>
               <strong id="selected-std">-</strong>
+            </article>
+            <article class="summary-card" id="rapid-agreement-card" hidden>
+              <span class="summary-label" title="Correlation and root-mean-square difference between the displayed reconstruction and the RAPID observations over their shared months, each relative to its mean over those months">Agreement with RAPID</span>
+              <strong id="rapid-agreement">-</strong>
             </article>
           </section>
         </article>
@@ -292,7 +306,7 @@ layout: null
             <h2>Where the network looks</h2>
             <p>Darker shading shows inputs with larger contributions to the reconstruction at
                <strong id="lrp-selected-cell">the selected location</strong>.
-               These patterns explain the network's prediction, not cause and effect in the ocean.</p>
+               These patterns, from layer-wise relevance propagation, explain the network's prediction, not cause and effect in the ocean.</p>
             <details class="method-note">
               <summary>Reading the contribution plots</summary>
               <p>The maps summarize contribution magnitudes over 2003&ndash;2024. Below them, the latitude profile
@@ -321,7 +335,8 @@ layout: null
         <div class="panel-header">
           <div>
             <h2>Changes across latitude and time</h2>
-            <p>Follow the changes at one water-density level. Click the map to select a month and latitude.</p>
+            <p>Follow the changes at one water-density level. Click the map to select a month and latitude.
+               Gray bars beside the panels mark the gap between satellite missions.</p>
           </div>
           <label class="hov-level">
             <span>Density level</span>
@@ -406,16 +421,20 @@ layout: null
               <li><strong>How it works:</strong> a neural network learns from ACCESS-ESM1.5 climate simulations,
                 then estimates circulation changes from observed inputs.</li>
               <li><strong>How it is evaluated:</strong> tests in a second climate model, MRI-ESM2.0,
-                and comparison with the RAPID observations at 26.5&deg;N.</li>
+                and comparison with the RAPID observations at 26.5&deg;N (correlation 0.78, root-mean-square error 0.86&nbsp;Sv).</li>
               <li><strong>What you can download:</strong> the default JPL + DUACS + CCMP reconstruction
                 and uncertainty in MATLAB or NetCDF format. This viewer also shows seven alternative input combinations.</li>
             </ul>
+            <p>This tool was created to make our recent results accessible and promote use of the reconstructed data.
+               Claude Code was used to help build the tool.</p>
             <p class="prose-note">
                NeurMOC is a satellite-informed, model-dependent estimate. Its uncertainty bands describe
                several known sources of error, but not every possible bias. Direct observational checks
                remain limited, particularly in the Southern Ocean and deep ocean.</p>
             <details class="method-note">
               <summary>Methods and interpretation</summary>
+              <p>JPL ocean bottom pressure, DUACS sea level, and CCMP wind define the primary reconstruction.
+                 The other combinations show sensitivity to dataset choice; they are not independent observations of overturning.</p>
               <p>Monthly uncertainty combines model-transfer error, input-dataset differences,
                  GRACE measurement uncertainty, and variation among trained networks. Trend uncertainty
                  also accounts for estimating a trend from a short, autocorrelated record.</p>
@@ -460,6 +479,47 @@ layout: null
             </p>
           </div>
         </article>
+
+<!-- When the data are updated (README.md, Refreshing), this card changes with them: version, DOI, period. -->
+<article class="panel data-panel" id="data" tabindex="-1" aria-labelledby="data-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="data-heading">Data and code</h2>
+            </div>
+          </div>
+          <div class="data-grid">
+            <dl class="data-facts">
+              <dt>Dataset</dt>
+              <dd>NeurMOC V2, September 2026 &middot; <a href="https://doi.org/10.5281/zenodo.22969710" target="_blank" rel="noopener">doi:10.5281/zenodo.22969710</a> &middot; CC&nbsp;BY&nbsp;4.0.
+                  The downloads on this page are the same files.</dd>
+              <dt>Code</dt>
+              <dd><a href="https://github.com/HuaiyuWEI/NeurMOC" target="_blank" rel="noopener">github.com/HuaiyuWEI/NeurMOC</a></dd>
+              <dt>Coverage</dt>
+              <dd>Monthly, April 2003 to December 2024; 75&deg;S&ndash;65&deg;N in 1&deg; steps; 18 density levels,
+                  &sigma;&#8322;&nbsp;=&nbsp;35.06&ndash;37.19&nbsp;kg&nbsp;m&#8315;&sup3;</dd>
+              <dt>Values</dt>
+              <dd>Overturning streamfunction anomaly in Sv, relative to its April 2003 to December 2024 mean at each point;
+                  two-year low-pass filtered</dd>
+              <dt>Uncertainty</dt>
+              <dd>One standard deviation in the files; this viewer shows &plusmn;2&sigma;</dd>
+            </dl>
+            <div class="data-sources">
+              <h3>Inputs and comparison data</h3>
+              <ul>
+                <li>Ocean bottom pressure: GRACE and GRACE-FO mascons from
+                    <a href="https://doi.org/10.5067/TEMSC-3JC634" target="_blank" rel="noopener">JPL</a> and
+                    <a href="https://www2.csr.utexas.edu/grace" target="_blank" rel="noopener">CSR</a></li>
+                <li>Sea surface height: <a href="https://doi.org/10.48670/moi-00145" target="_blank" rel="noopener">DUACS</a> and
+                    <a href="https://doi.org/10.5067/NSREF-SG0V11" target="_blank" rel="noopener">NASA-SSH</a></li>
+                <li>Zonal wind: <a href="https://doi.org/10.5067/CCMP-MW10M-L4V31" target="_blank" rel="noopener">CCMP</a> and
+                    <a href="https://doi.org/10.24381/cds.f17050d7" target="_blank" rel="noopener">ERA5</a></li>
+                <li>Training and testing: ACCESS-ESM1.5 and MRI-ESM2.0 simulations from
+                    <a href="https://esgf.nci.org.au/search/cmip6-nci" target="_blank" rel="noopener">CMIP6</a></li>
+                <li>Comparison: <a href="https://rapid.ac.uk/index.php/data" target="_blank" rel="noopener">RAPID array</a> at 26.5&deg;N</li>
+              </ul>
+            </div>
+          </div>
+        </article>
         </section>
       </div>
     </section>
@@ -483,6 +543,6 @@ layout: null
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4v12.2l5.3-5.3 1.4 1.4-7.7 7.7-7.7-7.7 1.4-1.4 5.3 5.3V4h2z"/></svg>
   </button>
 
-  <script src="./app.js?v=2026-12-29a"></script>
+  <script src="./app.js?v=2026-12-29b"></script>
 </body>
 </html>

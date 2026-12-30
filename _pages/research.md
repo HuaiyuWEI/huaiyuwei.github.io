@@ -74,7 +74,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   </header>
   <figure class="research-figure">
     <a href="/images/Neptune_Pacific.jpg"><img src="/images/Neptune_Pacific.jpg" alt="Prograde bottom flow in a 6-km Pacific simulation: surface vorticity above the seafloor, the time-mean prograde velocity in the bottom boundary layer, and its distribution" width="2000" height="1534" loading="lazy"></a>
-    <figcaption>Prevalence of abyssal prograde flow in an eddy-resolving Pacific simulation.</figcaption>
+    <figcaption>In a 6-km simulation of the Pacific, the time-mean flow in the bottom boundary layer is prograde over 84% of the seafloor deeper than 2,000&nbsp;m (b, c). Panel (a) shows surface vorticity. From <a href="https://doi.org/10.48550/arXiv.2612.29545">Wei et al. (2026, preprint)</a>.</figcaption>
   </figure>
   <div class="research-papers">
     <h3>Key paper</h3>
@@ -108,7 +108,7 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
   </header>
   <figure class="research-figure">
     <a href="/images/ww21.png"><img src="/images/ww21.png" alt="Schematic of eddy diffusion across continental slopes under upwelling-favorable winds" width="2550" height="1815" loading="lazy"></a>
-    <figcaption>Along-isopycnal eddy diffusivity under upwelling-favorable winds: suppressed in the jet, minimized where the steep slope makes eddies anisotropic, enhanced offshore.</figcaption>
+    <figcaption>Along-isopycnal eddy diffusivity under upwelling-favorable winds: suppressed in the jet, minimized where the steep slope makes eddies anisotropic, enhanced offshore. From <a href="https://doi.org/10.1029/2021MS002498">Wei &amp; Wang (2021)</a>.</figcaption>
   </figure>
   <div class="research-papers">
     <h3>Key papers</h3>

@@ -15,6 +15,10 @@ inputs.
 
 ## What it shows
 
+- Three headline trends under the introduction (AMOC 40°N, Southern Ocean
+  mid-depth and abyssal cells), per decade with ±2σ. `app.js` computes them
+  from the default combination's trend when the page loads, with the wording
+  rules of the interpretation chip; each is a button to its location.
 - An input-product selector (GRACE JPL/CSR × DUACS/NASA-SSH ×
   CCMP/ERA5): each of the eight production combinations is a separately
   generated stage-14 reconstruction by the same trained network. ERA5 is a
@@ -27,9 +31,12 @@ inputs.
   reconstruction and RAPID are both shown relative to their means over the
   shared months), plus a chip that reads the local trend against the
   mean-state sign (a positive trend on a negative cell = weakening).
+  At that location a fifth box under the plot gives the correlation and
+  root-mean-square difference of the two curves as drawn, for the selected
+  combination.
 - Light/dark theme (floating toggle, persisted) and shareable URLs: the
   selected products, cell, month, color limit, diff mode, and significance
-  test live in the URL hash ("Copy link to this view"); `s=f` selects the
+  test live in the URL hash ("Copy link"); `s=f` selects the
   FDR-controlled test, and its absence means the ±2σ-only default.
 - Mean overturning state (the 2004–2009 ACCESS training-model baseline),
   split into SMOC and AMOC sectors. This orientation panel is independent
@@ -47,7 +54,8 @@ inputs.
   combined with measured ensemble-member trend spread, mapping-error spread
   measured in the cross-model test, input-product trend spread, and propagated
   GRACE measurement-noise trend spread where available; thin diagonal hatching (the manuscript
-  style) marks cells not significant under the selected test. The map,
+  style, drawn lighter and wider apart) marks cells not significant under the selected test.
+  A legend under the map names the hatching, the dashed cell-core lines and the white dots. The map,
   its hatching and every per-cell trend readout belong to the SELECTED
   input combination (stage 18 in the pipeline repo re-runs the project's
   trend estimator on all eight); the monthly uncertainty band in the time
@@ -57,7 +65,11 @@ inputs.
   gate (the manuscript's SI sensitivity test); the choice drives the hatching,
   the time-series label and trend-line color, the interpretation chip, and
   the trend tooltip together, so the panels never disagree.
-- Latitude–time Hovmöller diagram at a selected density level.
+- Latitude–time Hovmöller diagram at a selected density level, with gray
+  bars beside the panels at the months between the two satellite missions.
+- About tab: a "Data and code" card with the dataset's DOI, licence and
+  version, the code repository, what the files hold, and the sources of the
+  input and comparison data.
 - Month-by-month snapshot with animation.
 
 Hovering over any heatmap shows a value readout; clicking selects the cell.
@@ -132,6 +144,11 @@ strings in `index.html` (stylesheet + script) when changing
 `app.js`/`styles.css`, and the `META_PATH`/`LRP_META_PATH` stamps in `app.js`
 after regenerating data (they gate the metadata fetches); the binaries
 themselves are cache-busted automatically by content hash.
+
+After a new data release, also revise the "Data and code" card on the About
+tab of `index.html` (version, DOI, period) and the two RAPID numbers quoted
+in "How it is evaluated". The headline trends and the RAPID box under the
+line plot need no edit: they are computed from the data.
 
 ## Launch locally
 

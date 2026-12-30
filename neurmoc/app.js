@@ -64,6 +64,12 @@ const controls = {
   productNote: document.getElementById("product-note"),
   diffToggle: document.getElementById("diff-toggle"),
   shareView: document.getElementById("share-view"),
+  shareViewLabel: document.getElementById("share-view-label"),
+  controlRow: document.getElementById("control-row"),
+  productFold: document.getElementById("product-fold"),
+  findings: document.getElementById("hero-findings"),
+  rapidAgreementCard: document.getElementById("rapid-agreement-card"),
+  rapidAgreement: document.getElementById("rapid-agreement"),
   themeToggle: document.getElementById("theme-toggle"),
   presetRow: document.getElementById("preset-row"),
   copyBibtex: document.getElementById("copy-bibtex"),
@@ -119,7 +125,7 @@ const PLOT_COLORS = {
     grid: "rgba(73, 78, 82, 0.12)",
     zero: "rgba(73, 78, 82, 0.55)",
     mask: "rgb(233, 236, 239)",
-    hatch: "rgba(60, 60, 60, 0.65)",
+    hatch: "rgba(60, 60, 60, 0.34)",
     hlOuter: "rgba(255, 255, 255, 0.9)",
     hlInner: "#111111",
     gap: "rgba(100, 116, 139, 0.12)",
@@ -157,7 +163,7 @@ const PLOT_COLORS = {
     grid: "rgba(230, 238, 247, 0.10)",
     zero: "rgba(230, 238, 247, 0.5)",
     mask: "#223043",
-    hatch: "rgba(60, 60, 60, 0.65)",      // as in light: the maps keep their pale colors
+    hatch: "rgba(60, 60, 60, 0.34)",      // as in light: the maps keep their pale colors
     hlOuter: "rgba(15, 26, 43, 0.9)",
     hlInner: "#f2f6fa",
     gap: "rgba(148, 163, 184, 0.16)",
@@ -346,12 +352,13 @@ function formatSigned(value, digits = 1) {
 // trend tooltip's 3 decimals and normalize negative zero away.
 function formatTrend(value, digits = 3) {
   const text = Number(value).toFixed(digits);
-  return Number(text) === 0 ? (0).toFixed(digits) : text;
+  return Number(text) === 0 ? (0).toFixed(digits) : text.replace("-", "−");
 }
 
 // half of an odd color range is not whole: the ticks of ±5 Sv are 5 and 2.5, not 5 and 3
+// with a minus sign, as in the line plot, not a hyphen
 function formatColorbarTick(value, digits = 0) {
-  return Number(value).toFixed(digits === 0 && !Number.isInteger(value) ? 1 : digits);
+  return Number(value).toFixed(digits === 0 && !Number.isInteger(value) ? 1 : digits).replace("-", "−");
 }
 
 function buildYearAxisTicks(timeYears) {
@@ -721,7 +728,12 @@ function sliceTJ(k) {
 
 /* ---------------- canvas plumbing ---------------- */
 
-function setupCanvasResolution(canvas) {
+// Texts of the maps: one size on screen whatever the width at which a map is
+// shown, from a phone (where the ceiling of 2.4 holds) to the full-width
+// Evolution map - three quarters of the nominal sizes in plotFonts.
+const MAP_TEXT_SCALE = { factor: 0.75, floor: 0.5 };
+
+function setupCanvasResolution(canvas, textScale) {
   const logicalWidth = Number(canvas.dataset.logicalWidth || canvas.getAttribute("width"));
   const logicalHeight = Number(canvas.dataset.logicalHeight || canvas.getAttribute("height"));
   const dpr = window.devicePixelRatio || 1;
@@ -732,11 +744,13 @@ function setupCanvasResolution(canvas) {
   canvas.style.aspectRatio = `${logicalWidth} / ${logicalHeight}`;
   const ctx = canvas.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  // when the canvas is displayed much smaller than its logical size (narrow
-  // screens), scale fonts/margins up so text stays readable after CSS
-  // downscaling; the 0.68 comfort factor keeps desktop layouts unchanged
+  // The page shows a drawing smaller than its logical size, so fonts and
+  // margins are scaled up to stay readable after that. Without textScale
+  // (the relevance figures) the earlier rule holds: 0.68 of the nominal
+  // sizes on narrow screens, and never below nominal on wide ones.
   const cssWidth = canvas.clientWidth || logicalWidth;
-  const fs = Math.min(2.4, Math.max(1, 0.68 * (logicalWidth / Math.max(cssWidth, 1))));
+  const { factor, floor } = textScale || { factor: 0.68, floor: 1 };
+  const fs = Math.min(2.4, Math.max(floor, factor * (logicalWidth / Math.max(cssWidth, 1))));
   return { ctx, width: logicalWidth, height: logicalHeight, fs };
 }
 
@@ -1059,7 +1073,7 @@ window.addEventListener("hashchange", () => {
 /* ---------------- dual-basin heatmap ---------------- */
 
 function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
-  const { ctx, width, height, fs } = setupCanvasResolution(canvas);
+  const { ctx, width, height, fs } = setupCanvasResolution(canvas, MAP_TEXT_SCALE);
   const fonts = plotFonts(fs);
   const theme = pc();
   const split = getBasinSplitInfo(latitudes);
@@ -1113,7 +1127,9 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
     if (options.hatchMask) {
       // fig02's hatch convention (section_row hatch_pattern "////"):
       // thin forward-diagonal lines, cell-exact - clip to the union of
-      // masked cells and stroke 45-degree lines across the half
+      // masked cells and stroke 45-degree lines across the half. Lighter and
+      // wider apart than in the figure: on the page the hatching covers most
+      // of the map, and the colours under it must stay readable
       ctx.save();
       ctx.beginPath();
       for (let j = 0; j < ny; j += 1) {
@@ -1127,7 +1143,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
       ctx.clip();
       ctx.strokeStyle = theme.hatch;
       ctx.lineWidth = 0.8 * fs;
-      const spacing = 6.5 * fs;
+      const spacing = 9.5 * fs;
       const halfWidth = indices.length * cellW;
       ctx.beginPath();
       for (let c = 0; c <= halfWidth + plotHeight; c += spacing) {
@@ -1210,7 +1226,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.font = fonts.title;
-  ctx.fillText(options.yTitle, 0, 0);
+  fillRaisedText(ctx, options.yTitle, 0, 0);   // kg m⁻³ has a raised minus
   ctx.restore();
 
   ctx.textAlign = "center";
@@ -1219,7 +1235,7 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
   ctx.fillText(options.title, margins.left + (availableWidth + gap) / 2, titleY);
 
   const cbW = 11 * fs;
-  const cbX = width - margins.right + 24 * fs;
+  const cbX = width - margins.right + 16 * fs;   // leaves the numbers room for a minus sign
   const cbY = margins.top;
   const cbH = plotHeight;
   for (let p = 0; p < cbH; p += 1) {
@@ -1284,8 +1300,21 @@ function drawDualBasinHeatmap(canvas, values, latitudes, densities, options) {
 
 /* ---------------- dual-basin Hovmoller ---------------- */
 
+// first and last month of the gap between the satellite missions, as rows of
+// the Evolution map; null if the data name no gap
+let satelliteGapRowsMemo;
+
+function satelliteGapRows() {
+  if (satelliteGapRowsMemo === undefined) {
+    const d = state.data;
+    const rows = (d.gap_months || []).map((month) => d.time_labels.indexOf(month));
+    satelliteGapRowsMemo = rows.length === 2 && rows.every((row) => row >= 0) ? rows : null;
+  }
+  return satelliteGapRowsMemo;
+}
+
 function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) {
-  const { ctx, width, height, fs } = setupCanvasResolution(canvas);
+  const { ctx, width, height, fs } = setupCanvasResolution(canvas, MAP_TEXT_SCALE);
   const fonts = plotFonts(fs);
   const theme = pc();
   const split = getBasinSplitInfo(latitudes);
@@ -1377,7 +1406,7 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.font = fonts.title;
-  ctx.fillText(options.yTitle, 0, 0);
+  fillRaisedText(ctx, options.yTitle, 0, 0);   // kg m⁻³ has a raised minus
   ctx.restore();
 
   ctx.textAlign = "center";
@@ -1385,8 +1414,21 @@ function drawDualBasinHovmoller(canvas, values, latitudes, timeLabels, options) 
   const titleY = 19 * fs;   // clear of the canvas's edge, also for the raised -3 of kg m-3
   fillRaisedText(ctx, options.title, margins.left + (availableWidth + gap) / 2, titleY);
 
+  // The months between the two satellite missions, which the line plot
+  // shades: here gray bars beside the panels, since a band across the map
+  // would change its colours. One between the panels, one right of them.
+  if (options.gapRows) {
+    const rowTop = (idx) => margins.top + (options.flipY ? ny - 1 - idx : idx) * cellH;
+    const barTop = Math.min(rowTop(options.gapRows[0]), rowTop(options.gapRows[1]));
+    const barHeight = Math.abs(rowTop(options.gapRows[0]) - rowTop(options.gapRows[1])) + cellH;
+    const barWidth = Math.min(4 * fs, gap - 4);
+    ctx.fillStyle = theme.gapText;
+    ctx.fillRect(leftX0 + leftWidth + (gap - barWidth) / 2, barTop, barWidth, barHeight);
+    ctx.fillRect(rightX0 + rightWidth + 5 * fs, barTop, barWidth, barHeight);
+  }
+
   const cbW = 11 * fs;
-  const cbX = width - margins.right + 24 * fs;
+  const cbX = width - margins.right + 16 * fs;   // leaves the numbers room for a minus sign
   const cbY = margins.top;
   const cbH = plotHeight;
   for (let p = 0; p < cbH; p += 1) {
@@ -1498,6 +1540,7 @@ function drawTimeSeries() {
       </text>`;
     if (legendDefault) legendDefault.hidden = true;
     if (legendRapid) legendRapid.hidden = true;
+    updateRapidAgreement(null);
     return;
   }
   // the band exists everywhere since the unpriced-cell fill (the mapping
@@ -1588,6 +1631,7 @@ function drawTimeSeries() {
 
   let rapidValues = null;
   let rapidUnc = null;
+  let rapidAgreement = null;
   if (showRapid) {
     // The reconstruction is already zero-mean over these matched months
     // (zeroMean above used exactly this window), so the offset computed here
@@ -1611,11 +1655,37 @@ function drawTimeSeries() {
     rapidValues = d.rapid.anomaly_sv.map(
       (value) => plotSign * value + offset);
     rapidUnc = d.rapid.uncertainty_sv || null;
+    // The agreement shown under the plot: correlation and root-mean-square
+    // difference of the two curves as drawn. Both have zero mean over the
+    // matched months, so the sums below need no further centering.
+    let sumPredObs = 0;
+    let sumPredPred = 0;
+    let sumObsObs = 0;
+    let sumSquaredDiff = 0;
+    d.rapid.time_index.forEach((ti, i) => {
+      const v = ti >= 0 ? values[ti] : NaN;
+      if (Number.isFinite(v)) {
+        const obs = rapidValues[i];
+        sumPredObs += v * obs;
+        sumPredPred += v * v;
+        sumObsObs += obs * obs;
+        sumSquaredDiff += (v - obs) * (v - obs);
+      }
+    });
+    if (nMatched > 2 && sumPredPred > 0 && sumObsObs > 0) {
+      rapidAgreement = {
+        r: sumPredObs / Math.sqrt(sumPredPred * sumObsObs),
+        rmse: Math.sqrt(sumSquaredDiff / nMatched),
+      };
+    }
   }
   if (legendDefault) legendDefault.hidden = !showDefault;
   if (legendRapid) legendRapid.hidden = !showRapid;
+  updateRapidAgreement(rapidAgreement);
 
-  const fs = Math.min(2.2, Math.max(1, 0.68 * (width / Math.max(cssWidth, 1))));
+  // no lower limit of 1: on a wide screen the texts keep near the size of
+  // the maps' texts instead of growing with the plot
+  const fs = Math.min(2.2, Math.max(0.5, 0.68 * (width / Math.max(cssWidth, 1))));
   const margins = { left: 84 * fs, right: 22, top: 40 * fs, bottom: 38 * fs };
   const plotWidth = width - margins.left - margins.right;
   const plotHeight = height - margins.top - margins.bottom;
@@ -1807,6 +1877,67 @@ function drawTimeSeries() {
 }
 
 /* ---------------- mean-state trend interpretation ---------------- */
+
+// The fifth box under the line plot, shown only where RAPID is drawn: how
+// well the displayed reconstruction follows the observations.
+function updateRapidAgreement(agreement) {
+  const card = controls.rapidAgreementCard;
+  if (!card || !controls.rapidAgreement) {
+    return;
+  }
+  card.hidden = !agreement;
+  card.parentElement.classList.toggle("has-rapid", Boolean(agreement));
+  if (agreement) {
+    controls.rapidAgreement.textContent =
+      `r = ${agreement.r.toFixed(2).replace("-", "−")} · RMSE ${agreement.rmse.toFixed(2)} Sv`;
+  }
+}
+
+/* ---------------- headline trends under the introduction ---------------- */
+
+// Three of the shortcuts, each with the default reconstruction's trend per
+// decade. The words follow the rules of the verdict above the line plot: a
+// change is called weakening or strengthening only where the ±2σ interval
+// excludes zero and the reference circulation has a clear sign. The sign of
+// the number is the line plot's: negative means weakening at every cell.
+function renderFindings() {
+  const box = controls.findings;
+  if (!box || !state.data) {
+    return;
+  }
+  const trend = state.data.trend;
+  let shown = 0;
+  box.querySelectorAll(".finding").forEach((button) => {
+    const preset = PRESETS[button.dataset.preset];
+    const value = button.querySelector(".finding-value");
+    button.hidden = true;
+    if (!preset || !value) {
+      return;
+    }
+    const { latIdx: j, densityIdx: k } = preset();
+    const slope = trend.slope_per_year[k][j];
+    const lo = trend.ci95[0][k][j];
+    const hi = trend.ci95[1][k][j];
+    const base = meanStateYZ()[k][j];
+    if (!(slope > -900 && lo > -900 && hi > -900) || !Number.isFinite(base)) {
+      return;
+    }
+    const significant = Boolean(trend.significant[k][j]);
+    const direction = significant ? relativeTrendDirection(base, slope) : "neutral";
+    // significant, but on a reference circulation too weak to say which way: "Trend"
+    const word = !significant ? "No significant trend"
+      : direction === "increasing" ? "Strengthening"
+        : direction === "declining" ? "Weakening" : "Trend";
+    const perDecade = 10 * plotSignFor(base) * slope;
+    const half = 10 * Math.abs(hi - lo) / 2;
+    value.textContent = `${word} ${formatSigned(perDecade, 1)} ± ${half.toFixed(1)}`;
+    button.classList.toggle("is-strengthening", direction === "increasing");
+    button.classList.toggle("is-weakening", direction === "declining");
+    button.hidden = false;
+    shown += 1;
+  });
+  box.hidden = shown === 0;
+}
 
 // Whether a trend strengthens or weakens the local overturning cell
 // depends on the SIGN of the cell it acts on: a positive trend on a
@@ -2051,7 +2182,7 @@ function fitPx(ctx, text, maxSpan, basePx) {
 function formatTickValue(value, step) {
   const decimals = Math.max(0, -Math.floor(Math.log10(step) + 1e-9));
   const text = value.toFixed(decimals);
-  return text === `-${(0).toFixed(decimals)}` ? (0).toFixed(decimals) : text;
+  return (text === `-${(0).toFixed(decimals)}` ? (0).toFixed(decimals) : text).replace("-", "−");
 }
 
 
@@ -2774,7 +2905,7 @@ function drawLrpAccounting(cell) {
   limit = Math.ceil((limit * 1.1) / step) * step;
 
   const basePx = Math.round(15.5 * fs);
-  const margins = { left: 64 * fs, right: 14 * fs, top: 54 * fs, bottom: 46 * fs };
+  const margins = { left: 68 * fs, right: 14 * fs, top: 54 * fs, bottom: 46 * fs };
   const plotW = width - margins.left - margins.right;
   const plotH = height - margins.top - margins.bottom;
   const years = d.time_years;
@@ -3097,6 +3228,9 @@ function setTab(name, options) {
   if (controls.cellPicker) {
     controls.cellPicker.hidden = target === "method" || target === "about";
   }
+  if (controls.controlRow) {
+    controls.controlRow.hidden = target === "method" || target === "about";
+  }
   // the newly shown panels have just gained a box, and shouldPaint reads
   // that at paint time, so this render draws them
   if (state.data) {
@@ -3235,7 +3369,7 @@ function render() {
   const snapshotGeom = drawDualBasinHeatmap(snapshotCanvas, sliceKJ(state.timeIndex), d.latitudes, d.densities, {
     clim: anomClim,
     colorbarTickDigits: 0,
-    yTitle: "Density σ₂ (kg/m³)",
+    yTitle: "Density σ₂ (kg m⁻³)",
     title: `${d.time_labels[state.timeIndex]}${diffSuffix}`,
     colorbarTitle: diff ? "Δ Sv" : "Sv",
     leftTitle: "SMOC",
@@ -3251,7 +3385,7 @@ function render() {
   const sectionGeom = drawDualBasinHeatmap(sectionCanvas, meanState, d.latitudes, d.densities, {
     clim: state.clim,
     colorbarTickDigits: 0,
-    yTitle: "Density σ₂ (kg/m³)",
+    yTitle: "Density σ₂ (kg m⁻³)",
     title: "2004–2009 mean",
     colorbarTitle: "Sv",
     leftTitle: "SMOC",
@@ -3269,6 +3403,7 @@ function render() {
     colorbarTickDigits: 0,
     flipY: true,
     yTitle: "Time",
+    gapRows: satelliteGapRows(),
     title: `${hovmollerDensityTitle(d.densities[state.densityIndex])}${diffSuffix}`,
     colorbarTitle: diff ? "Δ Sv" : "Sv",
     leftTitle: "SMOC",
@@ -3286,7 +3421,7 @@ function render() {
   const trendGeom = drawDualBasinHeatmap(trendCanvas, trendFields.slope, d.latitudes, d.densities, {
     clim: state.trendClim,
     colorbarTickDigits: 1,
-    yTitle: "Density σ₂ (kg/m³)",
+    yTitle: "Density σ₂ (kg m⁻³)",
     title: "Linear trend",
     colorbarTitle: "Sv yr⁻¹",
     leftTitle: "SMOC",
@@ -3313,7 +3448,7 @@ function render() {
                                       d.latitudes, d.densities, {
       clim: state.trendClim,
       colorbarTickDigits: 1,
-      yTitle: "Density σ₂ (kg/m³)",
+      yTitle: "Density σ₂ (kg m⁻³)",
       title: "Linear trend",
       colorbarTitle: "Sv yr⁻¹",
       leftTitle: "SMOC",
@@ -3333,7 +3468,7 @@ function render() {
                                       d.latitudes, d.densities, {
       clim: state.clim,
       colorbarTickDigits: 0,
-      yTitle: "Density σ₂ (kg/m³)",
+      yTitle: "Density σ₂ (kg m⁻³)",
       title: "2004–2009 mean",
       colorbarTitle: "Sv",
       leftTitle: "SMOC",
@@ -3665,16 +3800,61 @@ function bindControls() {
       const hash = buildHash();
       history.replaceState(null, "",
         hash ? `#${hash}` : window.location.pathname + window.location.search);
-      const original = "Copy link to this view";
+      // the words sit beside an icon; on phones only the icon shows, and the
+      // answer appears above it for a moment (styles.css, .is-flash)
+      const label = controls.shareViewLabel || controls.shareView;
+      const original = "Copy link";
+      let message = "Link copied!";
       try {
         await navigator.clipboard.writeText(window.location.href);
-        controls.shareView.textContent = "Link copied!";
       } catch (error) {
-        controls.shareView.textContent = "Copy failed";
+        message = "Copy failed";
       }
+      label.textContent = message;
+      controls.shareView.classList.add("is-flash");
+      announceViewer(message === "Copy failed" ? "The link could not be copied." : "Link to this view copied.");
       window.setTimeout(() => {
-        controls.shareView.textContent = original;
+        label.textContent = original;
+        controls.shareView.classList.remove("is-flash");
       }, 1600);
+    });
+  }
+
+  // phones: the dataset choice is folded into one line that opens it
+  if (controls.productFold && controls.productPanel) {
+    controls.productFold.addEventListener("click", () => {
+      const open = !controls.productPanel.classList.contains("is-open");
+      controls.productPanel.classList.toggle("is-open", open);
+      controls.productFold.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  // a headline trend under the introduction: go to its location and its plot
+  if (controls.findings) {
+    controls.findings.addEventListener("click", (event) => {
+      const button = event.target.closest(".finding");
+      if (!button || !state.data) {
+        return;
+      }
+      const preset = PRESETS[button.dataset.preset];
+      if (!preset) {
+        return;
+      }
+      const { latIdx, densityIdx } = preset();
+      state.latitudeIndex = latIdx;
+      state.densityIndex = densityIdx;
+      if (state.tab === "reconstruction") {
+        render();
+      } else {
+        setTab("reconstruction");   // renders
+      }
+      scheduleUrlUpdate();
+      announceSelection();
+      hidePlotHint();
+      const panel = document.getElementById("timeseries-panel");
+      panel.focus({ preventScroll: true });
+      panel.scrollIntoView({ behavior: preferredScrollBehavior(), block: "start" });
+      flashSeriesPanel();
     });
   }
 
@@ -4007,6 +4187,7 @@ async function init() {
   syncProductControls();
   updateDiffAvailability();
   syncSigControl();
+  renderFindings();
 
   bindControls();
   bindCanvasInteractions();
