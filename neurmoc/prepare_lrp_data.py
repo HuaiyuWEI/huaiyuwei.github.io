@@ -1,4 +1,4 @@
-"""Prepare the NeurMOC viewer's LRP attribution data.
+"""Prepare the NeuralMOC viewer's LRP attribution data.
 
 Reads the stage-20 full-plane sweep (``RelevanceAllCells.npz``) and emits
 the files the viewer's attribution panel consumes:
@@ -20,8 +20,8 @@ WHAT EACH CHUNK HOLDS (little-endian, C order, 140 cells)
 
     Decode: ``maps * map_scale`` and ``accounting * accounting_scale``,
     both in Sv. ``map_clim99`` is the 99th percentile of the cell's three
-    maps, which is the upper colour limit the manuscript figure uses
-    (``AUTO_CLIM_PERCENTILE`` in Plot_LRP_manuscript.m). Quantization is
+    maps, which is the upper color limit the manuscript figure uses
+    (``AUTO_CLIM_PERCENTILE`` in A04_Plot_LRP_manuscript.m). Quantization is
     against each cell's own maximum, so no value is clipped; a cell with
     no attribution encodes as NAN_COUNT throughout.
 
@@ -38,7 +38,7 @@ WHY THE ACCOUNTING IS DEMEANED
     asserted below against that floor. What is left is exactly what
     this file stores, and it sums to the demeaned reconstruction.
     Demeaning is over the DISPLAYED window. The viewer draws the sum of
-    these terms as the NeurMOC curve of its accounting figure.
+    these terms as the NeuralMOC curve of its contribution plot.
 
 ONE COMBINATION ONLY
     LRP relevance depends on the input values, so it is a property of one
@@ -67,7 +67,7 @@ import scipy.io as sio
 COUNT_MAX = 32767
 NAN_COUNT = np.iinfo(np.int16).min
 
-#: the manuscript figure's upper colour limit (Plot_LRP_manuscript.m)
+#: the manuscript figure's upper color limit (A04_Plot_LRP_manuscript.m)
 CLIM_PERCENTILE = 99
 
 #: stage 20's sweep, and the mascon geometry whose basin_id == 1 subset is
@@ -86,23 +86,24 @@ LAND_DEFAULT = (
     r"\GRCTellus.JPL.200204_202605.GLO.RL06.3M.MSCNv04CRI.nc"
 )
 
-#: m_map settings the manuscript figure uses (Plot_LRP_manuscript.m). The
+#: m_map settings the manuscript figure uses (A04_Plot_LRP_manuscript.m). The
 #: viewer reproduces these rather than inventing its own projection: an
 #: azimuthal equal-area view, chosen by which side of the transition
 #: latitude the explained cell sits on.
 PROJECTION = {
     "name": "azimuthal_equal_area",
     "transition_latitude": -35.0,
-    "northern": {"lat": -10.0, "lon": -30.0, "radius": 80.0, "rotation": 0.0},
-    "southern": {"lat": -40.0, "lon": -25.0, "radius": 110.0, "rotation": 20.0},
+    # each view with the meridians that m_grid draws in the manuscript's maps
+    "northern": {"lat": -10.0, "lon": -30.0, "radius": 80.0, "rotation": 0.0,
+                 "meridians": [-160, -120, -80, -40, 0, 40, 80, 120, 160]},
+    "southern": {"lat": -40.0, "lon": -25.0, "radius": 110.0, "rotation": 20.0,
+                 "meridians": [-180, -120, -60, 0, 60, 120, 180]},
     "graticule": {"parallels": [-60, -30, 0, 30, 60],
                   "meridians": [-180, -120, -60, 0, 60, 120, 180]},
-    "coast_color": "#d1d1d1",
-    "grid_color": "#9e9e9e",
     "note": ("Azimuthal equal-area, matching m_proj('Azimuthal Equal-area') "
-             "in Plot_LRP_manuscript.m. A cell south of the transition "
+             "in A04_Plot_LRP_manuscript.m. A cell south of the transition "
              "latitude gets the circumpolar view, everything else the "
-             "Atlantic-centred one."),
+             "Atlantic-centered one."),
 }
 #: the stage-17 single-cell products, used to validate this export
 PRODUCT_ROOT_DEFAULT = (
@@ -116,7 +117,7 @@ PRODUCT_ROOT_DEFAULT = (
 COVARIATE_LABELS = [
     ("obp", "Ocean bottom pressure", "GRACE JPL"),
     ("ssh", "Sea surface height", "DUACS"),
-    ("wind", "Zonal surface wind", "CCMP"),
+    ("wind", "Zonal wind", "CCMP"),
 ]
 
 #: the accounting identity must close this tightly against the stage-17
@@ -199,7 +200,7 @@ def latitude_bands(geometry: dict) -> dict:
     The profile panel sums relevance within a band and divides by the
     number of mascons in it - a plain count, never an area weight, because
     relevance is additive across input cells. This mirrors the accumarray
-    in Plot_LRP_manuscript.m so the viewer's profile is the same curve.
+    in A04_Plot_LRP_manuscript.m so the viewer's profile is the same curve.
     """
     lower = np.asarray(geometry["lat_mascon_bound1"], dtype=float)
     upper = np.asarray(geometry["lat_mascon_bound2"], dtype=float)
@@ -208,7 +209,7 @@ def latitude_bands(geometry: dict) -> dict:
     centers = unique.mean(axis=1)
     stated = np.asarray(geometry["lat_mascon_center"], dtype=float)
     if np.max(np.abs(stated - centers[index])) > 1e-8:
-        raise ValueError("mascon centres are inconsistent with their bounds")
+        raise ValueError("mascon centers are inconsistent with their bounds")
     counts = np.bincount(index, minlength=centers.size)
     return {"latitude": centers, "index": index.astype(np.int16),
             "count": counts.astype(np.int32)}
@@ -400,7 +401,9 @@ def main(cfg: Config) -> None:
     print(f"  same after int16 decode             {worst_identity_steps:.1f} quantization steps")
     print(f"  quantization round-trip             {worst_round_trip:.2e} of cell max")
 
-    # ---- write one chunk per density level -------------------------------
+    land_blob, land = pack_land_mask(cfg.land)
+
+    # ---- after the last check: write one chunk per density level ---------
     cfg.out_dir.mkdir(parents=True, exist_ok=True)
     header = np.stack([map_scale, clim99, acct_scale], axis=1).astype("<f4")
     chunks = []
@@ -418,7 +421,6 @@ def main(cfg: Config) -> None:
         })
     total_bytes = sum(c["byte_length"] for c in chunks)
 
-    land_blob, land = pack_land_mask(cfg.land)
     land_path = cfg.out_dir / "land_mask.bin"
     land_path.write_bytes(land_blob)
     land["file"] = f"{cfg.out_dir.name}/{land_path.name}"
@@ -426,7 +428,7 @@ def main(cfg: Config) -> None:
 
     unlearnable = np.flatnonzero(~learnable).astype(int).tolist()
     descriptor = {
-        "title": "NeurMOC layer-wise relevance propagation",
+        "title": "NeuralMOC layer-wise relevance propagation",
         "method": str(sweep["lrp_method"]),
         "units": "Sv per mascon",
         "combination": {

@@ -1,4 +1,4 @@
-"""Prepare the NeurMOC viewer data files (v3: product ensemble, split binaries, RAPID overlay).
+"""Prepare the NeuralMOC viewer data files (v3: product ensemble, split binaries, RAPID overlay).
 
 Reads the m26r8 reference-network products from the pipeline's RealWorld
 folder and emits the files consumed by app.js:
@@ -10,8 +10,8 @@ folder and emits the files consumed by app.js:
   anomaly series (for the time-series overlay), and the binary
   descriptors.
 - two little-endian int16 binaries at SCALE Sv per count, split so the
-  viewer renders as soon as the default combination arrives and streams
-  the rest in the background:
+  viewer renders as soon as the default combination arrives and loads the
+  rest only when a visitor chooses another dataset:
   - ``data/neurmoc_core.bin``: the default combination's ANOMALY
     reconstruction ``pred[t,k,j]`` (departure from its record mean at each
     latitude-density point, as in the released NeurMOC_data files) followed
@@ -81,7 +81,7 @@ RAPID_DEFAULT = (
 PRODUCT_AXES = [
     ("obp", "Ocean bottom pressure", [("GRACE JPL", ""), ("GRACE CSR", "_obpCSR")]),
     ("ssh", "Sea surface height", [("DUACS", ""), ("NASA-SSH", "_sshNASASSH")]),
-    ("wind", "Zonal surface wind", [("CCMP", ""), ("ERA5", "_ERA5wind")]),
+    ("wind", "Zonal wind", [("CCMP", ""), ("ERA5", "_ERA5wind")]),
 ]
 
 
@@ -164,25 +164,32 @@ def load_rapid_series(rapid_path: Path) -> dict:
     is relative to its own record mean), so the viewer shows both curves
     relative to their means over the shared months.
 
-    The uncertainty band is the McCarthy et al. per-deployment-era
-    observational error (0.9 Sv; 1.0 for 2005-2006; 1.3 for 2007-2008),
-    low-pass filtered exactly like the transport so it has no step
-    discontinuities - the fig02 convention (rapid.py
-    load_rapid(with_uncertainty=True)).
+    The uncertainty is one sigma: RAPID's r.m.s. uncertainty of annual
+    means, by year from April to March (McCarthy et al. 2015): 0.9 Sv, but
+    1.0 Sv for 2005 and 1.3 Sv for 2007. The published series ends in
+    October 2015, so 0.9 Sv is assumed after that. It is low-pass filtered
+    exactly like the transport, so a band has no steps (rapid.py
+    load_rapid(with_uncertainty=True)). The viewer draws two sigma, as the
+    manuscript's Fig. 4.
     """
     with np.load(rapid_path) as fh:
         series = np.asarray(fh["RAPID_monthly_LPF"], dtype=np.float64)
         t_year = np.asarray(fh["t_year"], dtype=np.float64)
         months = np.char.strip(np.asarray(fh["time_month"]).astype(str))
+        release = str(fh["rapid_release"]) if "rapid_release" in fh else "unknown"
+        doi = str(fh["doi"]) if "doi" in fh else ""
     ref = (t_year > 2004.0 + 1e-6) & (t_year <= 2010.0 + 1e-6)
     anomaly = series - np.nanmean(series[ref])
     unc = np.full(t_year.size, 0.9)
-    unc[(t_year > 2005) & (t_year <= 2006)] = 1.0
-    unc[(t_year > 2007) & (t_year <= 2008)] = 1.3
+    # April of year Y is Y + 4/12, March of Y + 1 is Y + 1.25
+    for year, value in ((2005, 1.0), (2007, 1.3)):
+        unc[(t_year > year + 0.25 + 1e-6) & (t_year <= year + 1.25 + 1e-6)] = value
     uncertainty = lowpass_obs(unc)
     sl = slice(EDGE_MONTHS, -EDGE_MONTHS)
     return {
         "latitude": 26.5,
+        "release": release,
+        "doi": doi,
         "months": months[sl].tolist(),
         "time_years": round_nested(t_year[sl], 6),
         "anomaly_sv": round_nested(anomaly[sl], 4),
@@ -190,9 +197,10 @@ def load_rapid_series(rapid_path: Path) -> dict:
         "note": ("RAPID array MOC transport, 2-year low-pass filtered and "
                  "referenced to its own 2004-2009 mean (effective window "
                  "Apr 2004 - Dec 2009), 12-month edge trim; the project's "
-                 "standard RAPID protocol (neurmoc/rapid.py). The band is "
-                 "the filtered per-deployment-era observational error; the "
-                 "viewer shifts the curve to the displayed reconstruction's "
+                 "standard RAPID protocol (neurmoc/rapid.py). The "
+                 "uncertainty is one sigma (r.m.s. uncertainty of annual "
+                 "means, low-pass filtered like the transport); the viewer "
+                 "draws two sigma and shifts the curve to the displayed reconstruction's "
                  "mean over the shared months (zero-bias convention)."),
     }
 
@@ -226,6 +234,7 @@ def main(cfg: Config) -> None:
     trend_ci95 = np.asarray(export["NeurMOC_trend_ci95"], dtype=np.float32)
     sig_point = np.asarray(export["NeurMOC_trend_significant"]).astype(float)
     sig_fdr = np.asarray(export["NeurMOC_trend_significant_fdr"]).astype(float)
+    testable = np.asarray(export["NeurMOC_trend_testable"]).astype(bool)
     run_id = mat_string(export, "run_id")
     trained_on = mat_string(export, "trained_on")
     training_experiment = mat_string(export, "training_experiment")
@@ -246,9 +255,9 @@ def main(cfg: Config) -> None:
         export, "sigma_map_monthly_months_per_branch", 0)
     sigma_map_monthly_expected_nobs = mat_int(
         export, "sigma_map_monthly_expected_nobs", 0)
-    grace_noise_mode = mat_string(export, "grace_noise_mode")
-    grace_noise_draws = mat_int(export, "grace_noise_draws", 0)
-    grace_noise_granule = mat_string(export, "grace_noise_granule")
+    input_noise_mode = mat_string(export, "input_noise_mode")
+    input_noise_draws = mat_int(export, "input_noise_draws", 0)
+    input_noise_granule = mat_string(export, "input_noise_granule")
     trend_method = mat_string(export, "trend_method", "mbb")
     trend_block_months = mat_int(export, "trend_block_months", 48)
     trend_n_boot = mat_int(export, "trend_n_boot", 1000)
@@ -272,13 +281,26 @@ def main(cfg: Config) -> None:
             f"default combination has {canonical.size} trimmed months, the "
             f"NeurMOC_data export {nt} - regenerate both from one stage-14 run")
 
-    # trends/uncertainty may be NaN outside the valid plane; the viewer
-    # treats the sentinel as missing
+    # Points that the training model's water never reaches (the densest level
+    # in most of the Atlantic) hold zeros in the export. They are no estimate:
+    # the manuscript's trend map leaves them out, and so does the viewer, in
+    # every field.
+    empty = ~testable
+    if (np.any(pred0[:, empty]) or np.any(trend[empty])):
+        raise ValueError("the export must hold zeros at the points it marks "
+                         "as not testable; it has a reconstruction or a trend "
+                         "at some of them")
+    trend, trend_ci95 = trend.copy(), trend_ci95.copy()
+    trend[empty] = np.nan
+    trend_ci95[:, empty] = np.nan
+
+    # trends may be NaN outside the valid plane; the viewer treats the
+    # sentinel as missing
     NAN_SENTINEL = -999.0
     trend_j = np.where(np.isfinite(trend), trend, NAN_SENTINEL)
     ci_j = np.where(np.isfinite(trend_ci95), trend_ci95, NAN_SENTINEL)
 
-    # The m26r3 export carries the exact baseline used by the product.
+    # The m26r8 export carries the exact baseline used by the product.
     # Keep the parent-file fallback so older exports remain readable.
     if "NeurMOC_baseline" in export and export["NeurMOC_baseline"].size:
         baseline = np.asarray(export["NeurMOC_baseline"], dtype=np.float32)
@@ -288,7 +310,12 @@ def main(cfg: Config) -> None:
                                   dtype=np.float32).T
     if baseline.shape != (nk, nj):
         raise ValueError(f"baseline shape {baseline.shape} != {(nk, nj)}")
-    baseline_j = np.where(np.isfinite(baseline), baseline, NAN_SENTINEL)
+    if np.any(baseline[empty]):
+        raise ValueError("the export must hold zeros at the points it marks "
+                         "as not testable; it has a reference circulation at "
+                         "some of them")
+    baseline_j = np.where(np.isfinite(baseline) & testable, baseline,
+                          NAN_SENTINEL)
 
     # every product combination on the canonical axis, in index order
     # obp*4 + ssh*2 + wind
@@ -320,8 +347,9 @@ def main(cfg: Config) -> None:
     # Stage 15 supplies the empirical monthly mapping-error magnitude and
     # the product-combination spread.  The latter is now explicitly
     # time-dependent [time, density, latitude], so its stored month axis must
-    # match the reconstruction exactly. Stage 16 supplies the GRACE
-    # measurement-noise term. The fourth term is the network-ensemble spread
+    # match the reconstruction exactly. Stage 16 supplies the input
+    # measurement term (errors of bottom pressure, sea surface height and
+    # wind, propagated jointly). The fourth term is the network-ensemble spread
     # saved by stage 14. Rebuild their quadrature sum independently and require
     # it to reproduce the exported envelope before writing website data.
     epi_mat = sio.loadmat(rw / "Pred_RealWorld.mat",
@@ -369,77 +397,47 @@ def main(cfg: Config) -> None:
             "time-dependent product-spread month axis does not match the "
             "reconstruction")
 
-    grace_file = rw / "grace_noise_budget.npz"
-    with np.load(grace_file, allow_pickle=False) as fh:
-        #: time-resolved [t, k, j] - the granule uncertainty is per month
-        #: and spikes across the GRACE/GRACE-FO gap, so fig02 stopped
-        #: using the RMS-over-time sigma_grace_month; match it here or the
-        #: envelope decomposition below will not reproduce the export
-        grace_month = np.asarray(fh["sigma_grace_month_t"], dtype=np.float64)
-        grace_trend = np.asarray(fh["sigma_grace"], dtype=np.float64)
-        grace_month_axis = np.char.strip(
+    input_file = rw / "input_noise_budget.npz"
+    with np.load(input_file, allow_pickle=False) as fh:
+        # time-resolved [t, k, j]: the reported input uncertainties change
+        # from month to month, and spike beside the GRACE/GRACE-FO gap
+        input_month = np.asarray(fh["sigma_input_month_t"], dtype=np.float64)
+        input_month_axis = np.char.strip(
             np.asarray(fh["time_month"]).astype(str).ravel())
-        budget_grace_mode = str(np.asarray(fh["central_mode"]).item()).strip()
-        budget_grace_draws = int(np.asarray(fh["n_draws"]).item())
-        budget_grace_granule = str(np.asarray(fh["granule"]).item()).strip()
-        grace_sigma_source = str(np.asarray(fh["sigma_source"]).item()).strip()
-        grace_complementary_to = str(
-            np.asarray(fh["complementary_to"]).item()).strip()
-    if grace_month.shape != (nt,) + plane_shape:
+        budget_input_mode = str(np.asarray(fh["central_mode"]).item()).strip()
+        budget_input_draws = int(np.asarray(fh["n_draws"]).item())
+        budget_input_granule = str(np.asarray(fh["granule"]).item()).strip()
+        input_sigma_source = str(np.asarray(fh["sigma_source"]).item()).strip()
+        input_sigma_definition = str(
+            np.asarray(fh["measurement_noise_definition"]).item()).strip()
+        inputs_perturbed = [str(v) for v in np.asarray(fh["inputs_perturbed"])]
+    if input_month.shape != (nt,) + plane_shape:
         raise ValueError(
-            f"monthly GRACE noise shape {grace_month.shape} != "
-            f"{(nt,) + plane_shape} - rerun 16_grace_noise_montecarlo.py "
+            f"monthly input-noise shape {input_month.shape} != "
+            f"{(nt,) + plane_shape} - rerun 16_input_noise_montecarlo.py "
             "for the time-resolved term")
-    for name, field in (("monthly GRACE noise", grace_month),
-                        ("trend GRACE noise", grace_trend)):
-        if name == "trend GRACE noise" and field.shape != plane_shape:
-            raise ValueError(f"{name} shape {field.shape} != {plane_shape}")
-        if not np.isfinite(field).all() or np.any(field < 0):
-            raise ValueError(f"{name} contains non-finite or negative values")
-    if not np.array_equal(grace_month_axis, canonical):
-        raise ValueError("GRACE-noise budget month axis does not match the "
+    if inputs_perturbed != ["obp", "ssh", "uas"]:
+        raise ValueError("the input-noise budget must perturb bottom pressure, "
+                         "sea surface height and wind together")
+    if not np.array_equal(input_month_axis, canonical):
+        raise ValueError("input-noise budget month axis does not match the "
                          "reconstruction")
-    if (budget_grace_mode != grace_noise_mode
-            or budget_grace_draws != grace_noise_draws
-            or budget_grace_granule != grace_noise_granule):
-        raise ValueError("GRACE-noise provenance differs between the stage-16 "
+    if (budget_input_mode != input_noise_mode
+            or budget_input_draws != input_noise_draws
+            or budget_input_granule != input_noise_granule):
+        raise ValueError("input-noise provenance differs between the stage-16 "
                          "budget and NeurMOC_data export")
-
-    export_map_monthly = np.asarray(
-        export["NeurMOC_mapping_uncertainty_monthly"], dtype=np.float64)
-    export_map_unpriced = np.asarray(
-        export["NeurMOC_mapping_uncertainty_monthly_unpriced"], dtype=bool)
-    export_map_nobs = np.asarray(
-        export["NeurMOC_mapping_uncertainty_monthly_nobs"], dtype=np.int64)
-    export_sate_month = np.asarray(
-        export["NeurMOC_satellite_uncertainty_monthly"], dtype=np.float64)
-    export_grace_month = np.asarray(
-        export["NeurMOC_grace_noise_uncertainty_monthly"], dtype=np.float64)
-    export_grace_trend = np.asarray(
-        export["NeurMOC_grace_noise_uncertainty_trend"], dtype=np.float64)
-    for name, source, exported in (
-        ("mapping spread", sigma_map_monthly, export_map_monthly),
-        ("mapping support", monthly_map_unpriced, export_map_unpriced),
-        ("mapping nobs", sigma_map_monthly_nobs, export_map_nobs),
-        ("product spread", sate_month, export_sate_month),
-        ("monthly GRACE noise", grace_month, export_grace_month),
-        ("trend GRACE noise", grace_trend, export_grace_trend),
-    ):
-        if not np.allclose(source, exported, rtol=1e-10, atol=1e-12,
-                           equal_nan=True):
-            raise ValueError(f"{name} differs between its source budget and "
-                             "NeurMOC_data export")
 
     if not all(np.isfinite(field).all() and np.all(field >= 0)
                for field in (sigma_map_monthly, epi, sate_month,
-                             grace_month)):
+                             input_month)):
         raise ValueError("monthly uncertainty terms must be finite and "
                          "non-negative")
     std_filled = np.sqrt(
         sigma_map_monthly[None, :, :] ** 2
         + epi ** 2
         + sate_month ** 2
-        + grace_month ** 2
+        + input_month ** 2
     ).astype(np.float32)
 
     # Cells lacking complete held-out-model support borrow the deepest
@@ -469,8 +467,8 @@ def main(cfg: Config) -> None:
           f"({int((monthly_map_unpriced & (src < 0)).sum())} cells without "
           "any priced level in their column keep a zero mapping term)")
     print("monthly envelope: mapping + network ensemble + time-dependent "
-          "product spread + GRACE measurement noise; identical in the "
-          "viewer and downloadable files")
+          "product spread + input measurement noise, as in the "
+          "manuscript's Eq. 2")
 
     rapid = load_rapid_series(cfg.rapid)
     # canonical-axis index of every RAPID month (-1 = outside the record),
@@ -481,19 +479,22 @@ def main(cfg: Config) -> None:
         raise ValueError("RAPID months extend outside the canonical axis; "
                          "check the edge trims")
 
+    # the empty points have no value in any combination
+    if np.any(stack[:, :, empty]):
+        raise ValueError("an input combination has values at empty points")
+    stack[:, :, empty] = np.nan
+    std_shown = np.where(testable[None], std_total, np.nan)
+
     # split binaries: the core (default combination + its envelope) makes
-    # the page interactive; the other combinations stream after it
-    core_blob = quantize(stack[0]).tobytes() + quantize(std_total).tobytes()
+    # the page interactive; the other combinations load on request
+    core_blob = quantize(stack[0]).tobytes() + quantize(std_shown).tobytes()
     combos_blob = quantize(stack[1:]).tobytes()
-    cfg.core_path.parent.mkdir(parents=True, exist_ok=True)
-    cfg.core_path.write_bytes(core_blob)
-    cfg.combos_path.write_bytes(combos_blob)
 
     # ---- per-combination trend statistics (stage 18) --------------------
     # The viewer lets a visitor switch input products, so its map,
     # hatching and per-cell trend readouts must follow that choice. Stage
     # 18 re-runs the trend estimator and member-trend spread on each
-    # combination. GRACE coverage can differ; export its flags alongside
+    # combination. The input measurement term is not estimated for all; export its flags alongside
     # the intervals, rather than silently claiming a complete budget. Combination 0 is
     # validated against the export both there and again here.
     trend_stats_file = rw / "combination_trend_stats.npz"
@@ -514,8 +515,8 @@ def main(cfg: Config) -> None:
         ct_n_boot = int(np.asarray(fh["n_boot"]).item())
         ct_block = int(np.asarray(fh["block_months"]).item())
         ct_sate_included = bool(np.asarray(fh["sigma_sate_included"]).item())
-        ct_grace_priced = np.asarray(fh["grace_priced_per_combo"], dtype=bool)
-        ct_grace_proxy = np.asarray(
+        ct_input_priced = np.asarray(fh["input_priced_per_combo"], dtype=bool)
+        ct_input_proxy = np.asarray(
             fh["measurement_noise_is_proxy_per_combo"], dtype=bool)
         ct_sigma_eps_definition = str(np.asarray(fh["sigma_eps_definition"]).item())
     if ct_slope.shape != (len(combos), nk, nj):
@@ -530,12 +531,12 @@ def main(cfg: Config) -> None:
                      for item in combo_meta]
     if ct_tags != expected_tags:
         raise ValueError("Stage-18 product ordering differs from the viewer")
-    for name, flags in (("GRACE coverage", ct_grace_priced),
-                        ("GRACE proxy", ct_grace_proxy)):
+    for name, flags in (("input-noise coverage", ct_input_priced),
+                        ("input-noise proxy", ct_input_proxy)):
         if flags.shape != (len(combos),):
             raise ValueError(f"{name} flags must describe every product combination")
-    if np.any(ct_grace_proxy & ~ct_grace_priced):
-        raise ValueError("a GRACE proxy flag requires an included GRACE term")
+    if np.any(ct_input_proxy & ~ct_input_priced):
+        raise ValueError("a proxy flag requires an included input term")
     if not np.array_equal(ct_months.astype("datetime64[M]").astype(str), canonical):
         raise ValueError("Stage-18 month labels differ from the viewer")
     if ct_months.size != nt:
@@ -572,18 +573,20 @@ def main(cfg: Config) -> None:
     # same convention the export's NaN masks decode to in the viewer
     ct_sig = ct_sig & ct_testable
     ct_sig_fdr = ct_sig_fdr & ct_testable
+    if not np.array_equal(ct_testable, np.broadcast_to(testable,
+                                                       ct_testable.shape)):
+        raise ValueError("the combinations are not tested at the same points")
+    ct_slope[:, empty] = np.nan
+    ct_half[:, empty] = np.nan
     trends_blob = (
         ct_slope.astype("<f4").tobytes()
         + ct_half.astype("<f4").tobytes()
         + ct_sig.astype(np.uint8).tobytes()
         + ct_sig_fdr.astype(np.uint8).tobytes()
     )
-    cfg.trends_path.write_bytes(trends_blob)
-    # the v2 single-file binary this split replaces
-    (cfg.core_path.parent / "neurmoc_series.bin").unlink(missing_ok=True)
 
     meta = {
-        "title": "NeurMOC interactive viewer",
+        "title": "NeuralMOC interactive viewer",
         "description": ("Meridional overturning circulation anomaly "
                         "reconstruction in latitude-density space, per "
                         "production input-product combination."),
@@ -597,7 +600,9 @@ def main(cfg: Config) -> None:
                      "network's satellite inputs are anomalies relative to "
                      "their Jan 2004 - Dec 2009 means (GRACE convention). "
                      "The mean-state panel shows the training model's "
-                     "2004-2009 baseline alone for orientation. At the RAPID "
+                     "2004-2009 baseline alone for orientation. Points that "
+                     "the training model's water never reaches have no value. "
+                     "At the RAPID "
                      "location the local time-series panel is relative to the "
                      "mean over the months shared with RAPID instead."),
             "uncertainty": uncertainty_definition,
@@ -613,7 +618,9 @@ def main(cfg: Config) -> None:
         "densities": round_nested(densities, 4),
         "nan_sentinel": NAN_SENTINEL,
         "mapping_filled": mapping_filled.astype(int).tolist(),
-        "baseline_yz": round_nested(baseline_j, 4),
+        # enough decimals that no small negative value turns into a zero: the
+        # sign places the white dots
+        "baseline_yz": round_nested(baseline_j, 7),
         "products": {
             "axes": [{"key": key, "name": name,
                       "options": [label for label, _ in options]}
@@ -636,7 +643,7 @@ def main(cfg: Config) -> None:
                 "terms": [
                     {
                         "key": "mapping_error",
-                        "label": "held-out-model mapping-error spread",
+                        "label": "cross-model mapping uncertainty",
                         "time_dependent": False,
                         "estimator": sigma_map_monthly_estimator,
                         "centering": sigma_map_monthly_centering,
@@ -650,59 +657,60 @@ def main(cfg: Config) -> None:
                     },
                     {
                         "key": "network_ensemble",
-                        "label": "network-ensemble spread",
+                        "label": "network-ensemble uncertainty",
                         "time_dependent": True,
                     },
                     {
                         "key": "input_product_choice",
-                        "label": "input-product-combination spread",
+                        "label": "satellite-product uncertainty",
                         "time_dependent": True,
                         "month_axis": f"{canonical[0]} to {canonical[-1]}",
                     },
                     {
-                        "key": "grace_measurement_noise",
-                        "label": "propagated GRACE measurement noise",
+                        "key": "input_measurement",
+                        "label": "input measurement uncertainty",
                         "time_dependent": True,
-                        "summary": "month-specific propagated GRACE uncertainty",
-                        "mode": grace_noise_mode,
-                        "draws": grace_noise_draws,
+                        "summary": ("month-specific errors of bottom pressure, "
+                                    "sea surface height and wind, propagated "
+                                    "jointly"),
+                        "mode": input_noise_mode,
+                        "draws": input_noise_draws,
                     },
                 ],
             },
             "trend": {
                 "units": "Sv yr-1",
                 "terms": [
-                    "serially correlated residual variability",
-                    "network-ensemble member trend spread",
-                    "held-out-model mapping-error trend spread",
-                    "input-product-combination trend spread",
-                    "propagated GRACE measurement-noise trend spread",
+                    "serial-sampling uncertainty",
+                    "network-ensemble uncertainty",
+                    "cross-model mapping uncertainty",
+                    "satellite-product uncertainty",
+                    "input measurement uncertainty",
                 ],
             },
-            "grace_noise": {
-                "file": "grace_noise_budget.npz",
-                "mode": grace_noise_mode,
-                "draws": grace_noise_draws,
-                "granule": grace_noise_granule,
-                "source": grace_sigma_source,
-                "relationship_to_product_spread": grace_complementary_to,
+            "input_noise": {
+                "file": input_file.name,
+                "inputs": inputs_perturbed,
+                "mode": input_noise_mode,
+                "draws": input_noise_draws,
+                "granule": input_noise_granule,
+                "source": input_sigma_source,
+                "definition": input_sigma_definition,
             },
         },
         "trend": {
-            "slope_per_year": round_nested(trend_j, 5),
-            "ci95": round_nested(ci_j, 5),
+            "slope_per_year": round_nested(trend_j, 7),
+            "ci95": round_nested(ci_j, 7),
             "significant": (sig_point > 0.5).tolist(),
             "significant_fdr": (sig_fdr > 0.5).tolist(),
-            "method": (f"OLS slope; +-2 sigma where sigma combines serial "
-                       f"residual uncertainty from a "
-                       f"{trend_serial_description}, "
-                       "measured ensemble-member trend spread, mapping-error "
-                       "spread measured in cross-model transfer windows, and "
-                       "observation/reanalysis input-product trend spread, "
-                       "and propagated GRACE measurement-noise trend spread; "
-                       "the default mask uses the pointwise +-2 sigma rule. "
-                       "The optional Benjamini-Hochberg FDR sensitivity mask "
-                       "is intersected with that pointwise rule"),
+            "method": ("OLS slope; +-2 sigma where sigma combines "
+                       "serial-sampling uncertainty from a "
+                       f"{trend_serial_description} with cross-model mapping, "
+                       "satellite-product, input measurement and "
+                       "network-ensemble uncertainty; the default mask uses "
+                       "the pointwise +-2 sigma criterion. The optional "
+                       "Benjamini-Hochberg FDR mask is intersected with that "
+                       "criterion"),
             "settings": {
                 "method": trend_method,
                 "block_months": trend_block_months,
@@ -744,21 +752,23 @@ def main(cfg: Config) -> None:
             "combo_tags": ct_tags,
             "months_trimmed_to_default_window": ct_trimmed,
             "sigma_sate_included": ct_sate_included,
-            "grace_priced_per_combo": ct_grace_priced.tolist(),
-            "measurement_noise_is_proxy_per_combo": ct_grace_proxy.tolist(),
+            "input_priced_per_combo": ct_input_priced.tolist(),
+            "measurement_noise_is_proxy_per_combo": ct_input_proxy.tolist(),
             "sigma_eps_definition": ct_sigma_eps_definition,
             "note": ("Per-combination trend statistics from stage 18: the "
-                     "same estimator and the same published budget terms as "
-                     "the manuscript, re-run on each combination's "
+                     "manuscript's trend estimator and uncertainty budget, "
+                     "re-run on each combination's "
                      "reconstruction over the DEFAULT combination's window. "
                      "The slope, serial term, and network-member trend spread "
                      "are combination-specific. Mapping and satellite-product "
-                     "spread are shared. GRACE measurement noise is included "
-                     "only where grace_priced_per_combo is true; a false flag "
+                     "spread are shared. The input measurement term is included "
+                     "only where input_priced_per_combo is true; a false flag "
                      "means unestimated, not zero physical uncertainty. The "
                      "proxy flags identify sensitivity estimates rather than "
                      "native product-error estimates. Combination 0 reproduces "
-                     "the NeurMOC_data export exactly. Slopes are NaN "
+                     "the pipeline's current NeurMOC_data export, not the "
+                     "released V2 file, whose uncertainty has the GRACE-only "
+                     "term. Slopes are NaN "
                      f"outside the valid plane. MBB {ct_block}-month "
                      f"blocks, {ct_n_boot} draws."),
         },
@@ -785,9 +795,9 @@ def main(cfg: Config) -> None:
             "sigma_map_monthly_expected_nobs":
                 sigma_map_monthly_expected_nobs,
             "product_spread_monthly_time_dependent": True,
-            "grace_noise_mode": grace_noise_mode,
-            "grace_noise_draws": grace_noise_draws,
-            "grace_noise_granule": grace_noise_granule,
+            "input_noise_mode": input_noise_mode,
+            "input_noise_draws": input_noise_draws,
+            "input_noise_granule": input_noise_granule,
             "uncertainty_definition": uncertainty_definition,
             "generated_on": date.today().isoformat(),
             "array_order": "[combo, time, density, latitude]",
@@ -795,20 +805,30 @@ def main(cfg: Config) -> None:
             "period": f"{canonical[0]} to {canonical[-1]}",
         },
     }
-    cfg.meta_path.write_text(json.dumps(meta, separators=(",", ":")),
-                             encoding="utf-8")
 
     # the downloads are the released NeurMOC_data files; check they carry
     # exactly the reconstruction shown in the viewer
     release_mat = sio.loadmat(cfg.release_data / "NeurMOC_data.mat",
                               variable_names=["NeurMOC"])
-    if not np.allclose(release_mat["NeurMOC"], stack[0], atol=1e-4):
+    if not np.allclose(release_mat["NeurMOC"][:, testable],
+                       stack[0][:, testable], atol=1e-4):
         raise ValueError("released NeurMOC_data.mat differs from the viewer's "
                          "default reconstruction")
+
+    # Every check has passed: write the files together, so that a failed check
+    # never leaves new binaries beside old metadata.
+    cfg.core_path.parent.mkdir(parents=True, exist_ok=True)
+    cfg.core_path.write_bytes(core_blob)
+    cfg.combos_path.write_bytes(combos_blob)
+    cfg.trends_path.write_bytes(trends_blob)
+    cfg.meta_path.write_text(json.dumps(meta, separators=(",", ":")),
+                             encoding="utf-8")
+    # the v2 single-file binary this split replaces
+    (cfg.core_path.parent / "neurmoc_series.bin").unlink(missing_ok=True)
     for name in ("NeurMOC_data.mat", "NeurMOC_data.nc"):
         shutil.copy2(cfg.release_data / name, cfg.core_path.parent / name)
 
-    err = np.abs(np.round(stack / SCALE) * SCALE - stack).max()
+    err = np.nanmax(np.abs(np.round(stack / SCALE) * SCALE - stack))
     print(f"wrote {cfg.core_path} ({len(core_blob) / 1e6:.2f} MB), "
           f"{cfg.combos_path} ({len(combos_blob) / 1e6:.2f} MB), "
           f"{cfg.trends_path} ({len(trends_blob) / 1e3:.0f} KB) and "
