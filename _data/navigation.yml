@@ -21,10 +21,11 @@ main:
 #  - title: "Blog Posts"
 #    url: /year-archive/
     
-  # the CV lives at one permanent address: to update it, overwrite
-  # files/CV_HuaiyuWei.pdf and change the date in the title below
-  - title: "CV (2026)"
+  # the year is in the CV's file name, not in the title. To update the CV: add
+  # the new file as files/CV_HuaiyuWei_<year>.pdf, point the url below to it, and
+  # unpublish the old one in _config.yml (the "exclude" list and its note)
+  - title: "CV"
 #    url: /cv/
-    url: /files/CV_HuaiyuWei.pdf
+    url: /files/CV_HuaiyuWei_2026.pdf
 #  - title: "Guide"
 #   url: /markdown/

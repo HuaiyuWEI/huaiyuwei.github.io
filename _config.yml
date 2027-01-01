@@ -187,8 +187,12 @@ exclude:
   - talkmap
   - talkmap.ipynb
   - talkmap.py
-  # dated CVs, kept in the repo as an archive but not published: the current CV is
-  # files/CV_HuaiyuWei.pdf, overwritten at each update so its address never changes.
+  # older CVs, kept in the repo as an archive but not published. The current CV is
+  # files/CV_HuaiyuWei_2026.pdf: the year is in the file name, and the menu links
+  # to it (_data/navigation.yml). files/CV_HuaiyuWei.pdf, the address the menu
+  # used from November 2026 to January 2027, still holds the same file so that
+  # links to it keep working. At the next CV update, add it to this list (and
+  # drop its entry under "defaults" below), or it would go on showing an old CV.
   - files/CV_HuaiyuWei_July2024.pdf
   - files/CV_HuaiyuWei_Dec2024.pdf
   - files/CV_HuaiyuWei_2025May.pdf
@@ -301,6 +305,12 @@ defaults:
   # the meeting planner asks search engines not to index it (noindex)
   - scope:
       path: "meet"
+    values:
+      sitemap: false
+  # the CV's former address is still served (see "exclude" above) but stays out of
+  # sitemap.xml, so that search engines index files/CV_HuaiyuWei_2026.pdf instead
+  - scope:
+      path: "files/CV_HuaiyuWei.pdf"
     values:
       sitemap: false
 
