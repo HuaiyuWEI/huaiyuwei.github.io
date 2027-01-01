@@ -1422,7 +1422,7 @@ canvas {
 
   .site-masthead ul {
     flex-wrap: wrap;
-    column-gap: 12px;
+    column-gap: 10px;      /* one row from 375 px */
   }
 
   .site-masthead__brand {

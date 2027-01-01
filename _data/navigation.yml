@@ -4,7 +4,7 @@ main:
     url: /
   - title: "Research"
     url: /research/
-  - title: "NeurMOC"
+  - title: "NeuralMOC"
     url: /neurmoc/
   - title: "Publications"
     url: /publications/

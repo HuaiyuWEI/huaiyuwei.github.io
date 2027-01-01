@@ -125,9 +125,9 @@ Printing: assets/css/research-print.css lays the page out for paper. The block b
 <section class="research-project" id="moc-reconstruction">
   <header class="research-project__header">
     <h2><span class="research-project__num">4</span> Reconstructing the meridional overturning circulation using machine learning</h2>
-    <p class="research-project__lede">Observing arrays measure the meridional overturning circulation (MOC) at only a few Atlantic latitudes. We developed NeurMOC, a deep-learning reconstruction of MOC changes since 2003 from satellite observations. We find evidence of Atlantic MOC declines and, in the Southern Ocean, a strengthening mid-depth cell and a weakening abyssal cell.</p>
+    <p class="research-project__lede">Observing arrays measure the meridional overturning circulation (MOC) at only a few Atlantic latitudes. We developed NeuralMOC, a deep-learning reconstruction of MOC changes since 2003 from satellite observations. We find evidence of Atlantic MOC declines and, in the Southern Ocean, a strengthening mid-depth cell and a weakening abyssal cell.</p>
   </header>
-  <p class="research-cta"><a href="/neurmoc/">Explore the interactive <strong>NeurMOC</strong> viewer</a><span class="research-print-only" hidden> at huaiyuwei.github.io/neurmoc</span></p>
+  <p class="research-cta"><a href="/neurmoc/">Explore the interactive <strong>NeuralMOC</strong> viewer</a><span class="research-print-only" hidden> at huaiyuwei.github.io/neurmoc</span></p>
   <figure class="research-figure">
     <a href="/images/global_moc_from_space.gif"><img src="/images/global_moc_from_space.gif" alt="Animated schematic: gravimetry, altimetry, and scatterometry satellites above a map of the global ocean conveyor; the ocean bottom pressure, sea surface height, and zonal wind speed they measure feed a neural network trained on CMIP6 simulations, whose output is remapped through EOFs into the Southern Ocean and Atlantic overturning streamfunctions" width="1600" height="900" loading="lazy"></a>
     <figcaption>Satellite measurements of ocean bottom pressure, sea surface height, and surface wind feed a neural network that reconstructs the overturning circulation. Ocean circulation map adapted from NASA.</figcaption>
