@@ -245,8 +245,10 @@ works either way.
   of the 2004–2009 reference circulation, as for the white dots, so a positive
   trend on a negative cell is blue. Everything in the panel is drawn with the
   sign of the cell, so a downward line means weakening everywhere (`cellSign`).
-  Points on the mid-depth core keep their sign, as in the manuscript's
-  fig. S6A; this matters at 55.5°S only.
+- The dashed core lines follow the manuscript's rule (`cellCores`): the extreme
+  of the reference circulation at each latitude, smoothed over five latitudes
+  and rounded to a density level. Where the smoothed mid-depth level falls
+  outside its cell (at 55.5°S only), the nearest level inside the cell is used.
 - The generated metadata records the exact pipeline run, dataset IDs, network,
   trend settings, uncertainty convention, and data hashes. The current release
   is `m26r8` (`access_hist_ssp585_v6`, `satellite_2026m09_v6`,

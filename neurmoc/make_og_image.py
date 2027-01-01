@@ -73,6 +73,13 @@ def cell_cores(mean: np.ndarray, lats: np.ndarray):
         return np.clip(out, 0, nlev - 1)
 
     mid, abyssal = smooth(top), smooth(low)
+    # outside the positive cell: the nearest row inside it, toward the maximum
+    # where two rows are equally near
+    for j in np.flatnonzero(lats >= -55.5):
+        if mean[int(mid[j]), j] <= 0:
+            inside = np.flatnonzero(np.nan_to_num(mean[:, j]) > 0)
+            if inside.size:
+                mid[j] = min(inside, key=lambda m: (abs(m - mid[j]), abs(m - top[j])))
     mid[lats < -55.5] = np.nan
     return mid, abyssal
 

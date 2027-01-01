@@ -413,11 +413,9 @@ const WEAK_MEAN_SV = 0.5;
 // time-series panel is drawn with it, as in the manuscript, which plots the
 // negative-mean abyssal cells as -Psi' (Fig. 5 D and E), so that a downward
 // line means weakening at EVERY point. The test is the same strict "< 0" as
-// the white dots. A point on the mid-depth core keeps its sign, as in
-// fig. S6A: at one latitude, 55.5S, the smoothed core line lies on a small
-// negative value.
+// the white dots.
 function cellSign(k, j) {
-  return cellCores().mid[j] !== k && meanStateYZ()[k][j] < 0 ? -1 : 1;
+  return meanStateYZ()[k][j] < 0 ? -1 : 1;
 }
 
 // A trend with the sign of its cell makes the cell stronger.
@@ -449,8 +447,10 @@ let cellCoresMemo = null;
 // manuscript's Fig. 5C exactly: argmax (mid) / argmin (abyssal) of the
 // 2004-2009 reference state per latitude, a centered 5-point moving average
 // of those indices across latitude (window shrinking at the edges, empty
-// columns ignored), rounded and clipped. The mid core is blanked south of
-// 55.5S, where no mid-depth cell is resolved; -1 marks "no core here".
+// columns ignored), rounded and clipped. Where the smoothed mid-depth row lies
+// outside the positive cell (at 55.5S only), the nearest row inside the cell is
+// taken. The mid core is blanked south of 55.5S, where no mid-depth cell is
+// resolved; -1 marks "no core here".
 function cellCores() {
   if (cellCoresMemo) {
     return cellCoresMemo;
@@ -493,10 +493,29 @@ function cellCores() {
     const curve = count ? sum / count : 0;
     return Math.min(Math.max(Math.round(curve), 0), nlev - 1);
   });
+  // inside_cell of nm_cell_cores.m: of two equally near rows, the one toward
+  // the maximum itself; a row without a value, and a latitude without a
+  // positive row, keep theirs
+  const insideCell = (k, j) => {
+    if (!(ref[k][j] <= 0)) {
+      return k;
+    }
+    let nearest = k;
+    let distance = [Infinity, Infinity];
+    for (let m = 0; m < nlev; m += 1) {
+      const d = [Math.abs(m - k), Math.abs(m - rawMid[j])];
+      if (ref[m][j] > 0
+          && (d[0] < distance[0] || (d[0] === distance[0] && d[1] < distance[1]))) {
+        nearest = m;
+        distance = d;
+      }
+    }
+    return nearest;
+  };
   const mid = smooth(rawMid);
   const aby = smooth(rawAby);
   cellCoresMemo = {
-    mid: mid.map((k, j) => (empty[j] || latitudes[j] < -55.5 ? -1 : k)),
+    mid: mid.map((k, j) => (empty[j] || latitudes[j] < -55.5 ? -1 : insideCell(k, j))),
     abyssal: aby.map((k, j) => (empty[j] ? -1 : k)),
   };
   return cellCoresMemo;
